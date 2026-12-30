@@ -57,3 +57,7 @@ values are migrated to SQLite on the first native launch after this update.
 
 Native credentials, API endpoints, notification credentials, and other secrets
 must be supplied through environment-specific configuration and never committed.
+When connecting to the SeniorHub API, the mobile bundle may contain only its public
+base URL. JWT signing keys, database credentials, and provider credentials remain
+server-side; keep user access and refresh tokens in the platform secure credential
+store.

@@ -3,7 +3,9 @@
 This repository is configured as an Expo/React Native/TypeScript application.
 
 - Application source: `Source-Code/`
+- Backend source: `backend/` (FastAPI authentication API)
 - Development guide: `Source-Code/README.md`
+- Backend setup: `backend/README.md`
 - Screenshots: `assets/`
 - Generated release artifacts: `apk/`
 - Repository setup and commit tooling: `setup/`
