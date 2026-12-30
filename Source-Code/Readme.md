@@ -42,5 +42,9 @@ options in Settings. Text preferences are stored locally. Screens use high-contr
 colors, descriptive control labels, and enlarged touch targets; device-level font
 scaling remains enabled.
 
+The Eligibility tab provides an initial scheme-matching guide using the user's age and
+answers about household income criteria, PM-JAY listing, and areas of interest. Results
+are indicative only and direct users to verify scheme rules with the responsible agency.
+
 Native credentials, API endpoints, notification credentials, and other secrets
 must be supplied through environment-specific configuration and never committed.
