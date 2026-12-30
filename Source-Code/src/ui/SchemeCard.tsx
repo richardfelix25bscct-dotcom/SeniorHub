@@ -1,7 +1,7 @@
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GovernmentScheme } from '../domain/schemes';
 import { useLanguage } from '../i18n/LanguageContext';
-import { schemeTranslations } from '../i18n/schemeTranslations';
+import { useSchemeCatalog } from '../i18n/SchemeCatalogContext';
 import { useAccessibility } from '../i18n/AccessibilityContext';
 import { useFavorites } from '../i18n/FavoritesContext';
 
@@ -14,8 +14,9 @@ type SchemeCardProps = {
 export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) {
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
+  const { translations } = useSchemeCatalog();
   const { favorites, isLoading: favoritesLoading, isSaving, toggleFavorite } = useFavorites();
-  const local = schemeTranslations[scheme.id][language];
+  const local = translations[scheme.id][language];
   const isFavorite = favorites.includes(scheme.id);
 
   const onToggleFavorite = async () => {

@@ -1,33 +1,29 @@
-import * as SecureStore from 'expo-secure-store';
-
-const DOCUMENT_PROGRESS_KEY = 'seniorhub_document_progress';
+import { getDatabase } from './database';
 
 export type DocumentProgress = Record<string, boolean>;
 
 export async function loadDocumentProgress(): Promise<DocumentProgress> {
-  const savedProgress = await SecureStore.getItemAsync(DOCUMENT_PROGRESS_KEY);
-  if (savedProgress === null) return {};
-
-  const parsed: unknown = JSON.parse(savedProgress);
-  if (
-    typeof parsed !== 'object'
-    || parsed === null
-    || Array.isArray(parsed)
-    || !Object.values(parsed).every((value) => typeof value === 'boolean')
-  ) {
-    throw new Error('Saved document progress has an invalid format.');
-  }
-
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ document_key: string; completed: number }>(
+    'SELECT document_key, completed FROM document_progress',
+  );
   const progress: DocumentProgress = {};
-  for (const [key, value] of Object.entries(parsed)) {
-    if (typeof value !== 'boolean') {
-      throw new Error('Saved document progress has an invalid value.');
-    }
-    progress[key] = value;
+  for (const { document_key, completed } of rows) {
+    progress[document_key] = completed === 1;
   }
   return progress;
 }
 
 export async function saveDocumentProgress(progress: DocumentProgress): Promise<void> {
-  await SecureStore.setItemAsync(DOCUMENT_PROGRESS_KEY, JSON.stringify(progress));
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM document_progress');
+    for (const [documentKey, completed] of Object.entries(progress)) {
+      await db.runAsync(
+        'INSERT INTO document_progress (document_key, completed) VALUES (?, ?)',
+        documentKey,
+        completed ? 1 : 0,
+      );
+    }
+  });
 }

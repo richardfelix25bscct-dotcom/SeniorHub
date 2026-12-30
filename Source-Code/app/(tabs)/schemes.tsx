@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  GOVERNMENT_SCHEMES,
   SCHEME_CATEGORIES,
   type GovernmentScheme,
   type SchemeCategory,
@@ -19,7 +18,7 @@ import {
 import { SchemeCard } from '../../src/ui/SchemeCard';
 import { SchemeSearchBar } from '../../src/ui/SchemeSearchBar';
 import { useLanguage } from '../../src/i18n/LanguageContext';
-import { schemeTranslations } from '../../src/i18n/schemeTranslations';
+import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 
 type SchemeFilter = 'All' | SchemeCategory;
@@ -28,18 +27,19 @@ export default function SchemesScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
+  const { schemes, translations, loadError } = useSchemeCatalog();
   const [activeCategory, setActiveCategory] = useState<SchemeFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredSchemes = GOVERNMENT_SCHEMES.filter((scheme) => {
+  const filteredSchemes = schemes.filter((scheme) => {
     const matchesCategory = activeCategory === 'All'
       || scheme.category === activeCategory;
 
     if (!matchesCategory) return false;
     if (!normalizedQuery) return true;
 
-    const local = schemeTranslations[scheme.id][language];
+    const local = translations[scheme.id][language];
     const searchableText = [
       local.name,
       local.department,
@@ -94,6 +94,11 @@ export default function SchemesScreen() {
         value={searchQuery}
         onChangeText={setSearchQuery}
       />
+      {loadError ? (
+        <Text accessibilityRole="alert" style={[styles.cacheWarning, { fontSize: 15 * fontScale, lineHeight: 22 * fontScale }]}>
+          {t.schemeCacheLoadWarning}
+        </Text>
+      ) : null}
 
       <ScrollView
         horizontal
@@ -231,6 +236,11 @@ const styles = StyleSheet.create({
     color: '#5A6878',
     fontSize: 14,
     fontWeight: '600',
+  },
+  cacheWarning: {
+    marginTop: 12,
+    color: '#8B1E16',
+    fontWeight: '700',
   },
   emptyState: {
     minHeight: 220,

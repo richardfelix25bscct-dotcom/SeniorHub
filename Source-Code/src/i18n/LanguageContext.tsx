@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { loadAppSetting, saveAppSetting } from '../data/appSettings';
 import { english, tamil, type AppLanguage, type TranslationMap } from './translations';
 
 type LanguageContextValue = {
@@ -8,32 +8,33 @@ type LanguageContextValue = {
   t: TranslationMap;
 };
 
-const LANGUAGE_KEY = 'seniorhub_language';
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>('en');
 
   useEffect(() => {
-    SecureStore.getItemAsync(LANGUAGE_KEY)
+    loadAppSetting('seniorhub_language')
       .then((savedLanguage) => {
         if (savedLanguage === 'en' || savedLanguage === 'ta') {
           setLanguageState(savedLanguage);
         }
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        console.error('Unable to load saved language preference.', error);
+      });
   }, []);
 
-  const setLanguage = async (nextLanguage: AppLanguage) => {
+  const setLanguage = useCallback(async (nextLanguage: AppLanguage) => {
+    await saveAppSetting('seniorhub_language', nextLanguage);
     setLanguageState(nextLanguage);
-    await SecureStore.setItemAsync(LANGUAGE_KEY, nextLanguage);
-  };
+  }, []);
 
   const value = useMemo<LanguageContextValue>(() => ({
     language,
     setLanguage,
     t: language === 'ta' ? tamil : english,
-  }), [language]);
+  }), [language, setLanguage]);
 
   return (
     <LanguageContext.Provider value={value}>

@@ -9,10 +9,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GOVERNMENT_SCHEMES, type GovernmentScheme } from '../../src/domain/schemes';
+import type { GovernmentScheme } from '../../src/domain/schemes';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 import { useFavorites } from '../../src/i18n/FavoritesContext';
 import { useLanguage } from '../../src/i18n/LanguageContext';
+import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
 import { SchemeCard } from '../../src/ui/SchemeCard';
 
 export default function FavouritesScreen() {
@@ -20,8 +21,9 @@ export default function FavouritesScreen() {
   const { t } = useLanguage();
   const { fontScale } = useAccessibility();
   const { favorites, isLoading, loadError, retryLoad } = useFavorites();
+  const { schemes } = useSchemeCatalog();
   const savedSchemes = favorites
-    .map((id) => GOVERNMENT_SCHEMES.find((scheme) => scheme.id === id))
+    .map((id) => schemes.find((scheme) => scheme.id === id))
     .filter((scheme): scheme is GovernmentScheme => scheme !== undefined);
 
   const openApplication = async (scheme: GovernmentScheme) => {

@@ -8,15 +8,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loadDocumentProgress, saveDocumentProgress, type DocumentProgress } from '../../src/data/documentProgress';
-import { GOVERNMENT_SCHEMES } from '../../src/domain/schemes';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 import { useLanguage } from '../../src/i18n/LanguageContext';
-import { schemeTranslations } from '../../src/i18n/schemeTranslations';
+import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
 
 export default function DocumentsScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
+  const { schemes, translations } = useSchemeCatalog();
   const [progress, setProgress] = useState<DocumentProgress>({});
   const [expandedScheme, setExpandedScheme] = useState<string | null>('ignaps');
   const [isLoading, setIsLoading] = useState(true);
@@ -42,15 +42,15 @@ export default function DocumentsScreen() {
   }, [loadProgress]);
 
   const documentRows = useMemo(
-    () => GOVERNMENT_SCHEMES.flatMap((scheme) => {
-      const localScheme = schemeTranslations[scheme.id][language];
+    () => schemes.flatMap((scheme) => {
+      const localScheme = translations[scheme.id][language];
       return localScheme.requiredDocuments.map((documentName, index) => ({
         scheme,
         documentName,
         key: `${scheme.id}:${index}`,
       }));
     }),
-    [language],
+    [language, schemes, translations],
   );
   const completedCount = documentRows.filter((item) => progress[item.key]).length;
   const progressPercent = documentRows.length === 0
@@ -144,8 +144,8 @@ export default function DocumentsScreen() {
           </Pressable>
         </View>
       ) : (
-        GOVERNMENT_SCHEMES.map((scheme) => {
-          const localScheme = schemeTranslations[scheme.id][language];
+        schemes.map((scheme) => {
+          const localScheme = translations[scheme.id][language];
           const documentItems = localScheme.requiredDocuments.map((documentName, index) => ({
             documentName,
             key: `${scheme.id}:${index}`,

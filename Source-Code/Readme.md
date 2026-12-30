@@ -50,5 +50,10 @@ completion progress.
 Schemes can be saved from list cards or scheme details; the Favourites tab lists saved
 schemes and lets users remove them. Saved IDs are stored locally.
 
+Scheme information and Tamil/English content are cached in SQLite. Favourites,
+language and text-size preferences, and document checklist progress are stored in the
+same local database and remain available after the app restarts. Existing SecureStore
+values are migrated to SQLite on the first native launch after this update.
+
 Native credentials, API endpoints, notification credentials, and other secrets
 must be supplied through environment-specific configuration and never committed.

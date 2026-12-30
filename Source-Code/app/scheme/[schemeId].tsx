@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import {
   Alert,
@@ -11,11 +10,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GOVERNMENT_SCHEMES, type GovernmentScheme } from '../../src/domain/schemes';
+import type { GovernmentScheme } from '../../src/domain/schemes';
 import { useLanguage } from '../../src/i18n/LanguageContext';
-import { schemeTranslations } from '../../src/i18n/schemeTranslations';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 import { useFavorites } from '../../src/i18n/FavoritesContext';
+import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
 
 type DetailSectionProps = {
   title: string;
@@ -50,14 +49,12 @@ export default function SchemeDetailsScreen() {
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
   const { favorites, isLoading: favoritesLoading, isSaving, toggleFavorite } = useFavorites();
+  const { schemes, translations } = useSchemeCatalog();
   const { schemeId } = useLocalSearchParams<{ schemeId?: string }>();
 
-  const scheme = useMemo(
-    () => GOVERNMENT_SCHEMES.find((item) => item.id === schemeId),
-    [schemeId],
-  );
+  const scheme = schemes.find((item) => item.id === schemeId);
   const local = scheme
-    ? schemeTranslations[scheme.id][language]
+    ? translations[scheme.id][language]
     : null;
   const isFavorite = scheme ? favorites.includes(scheme.id) : false;
 
