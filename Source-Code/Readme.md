@@ -29,6 +29,7 @@ npm run typecheck
 ## Structure
 
 - `app/` - Expo Router screens and navigation layouts
+- `app/(tabs)/` - Home, Schemes, Eligibility, Documents, Favourites, and Settings tabs
 - `src/domain/` - Domain models and business rules
 - `src/data/` - API clients, repositories, storage, and seed data
 - `src/ui/` - Shared components and screen-supporting UI

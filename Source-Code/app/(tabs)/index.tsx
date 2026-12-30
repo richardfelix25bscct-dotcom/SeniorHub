@@ -1,10 +1,15 @@
-import { Text, View } from 'react-native';
+import { FeaturePlaceholder } from '../../src/ui/FeaturePlaceholder';
 
 export default function HomeScreen() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <Text style={{ fontSize: 28, fontWeight: '700' }}>SeniorHub</Text>
-      <Text style={{ marginTop: 8, textAlign: 'center' }}>Senior support workspace</Text>
-    </View>
+    <FeaturePlaceholder
+      title="SeniorHub"
+      description="Find government schemes, check eligibility, and keep important documents ready."
+      links={[
+        { href: '/schemes', label: 'Browse schemes' },
+        { href: '/eligibility', label: 'Check eligibility' },
+        { href: '/documents', label: 'Manage documents' },
+      ]}
+    />
   );
 }

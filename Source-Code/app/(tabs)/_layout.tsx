@@ -5,13 +5,20 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarActiveTintColor: '#1D4E89',
+        tabBarInactiveTintColor: '#68758A',
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarItemStyle: { paddingVertical: 4 },
+        tabBarStyle: { minHeight: 64 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="services" options={{ title: 'Services' }} />
-      <Tabs.Screen name="appointments" options={{ title: 'Appointments' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="schemes" options={{ title: 'Schemes' }} />
+      <Tabs.Screen name="eligibility" options={{ title: 'Eligibility' }} />
+      <Tabs.Screen name="documents" options={{ title: 'Documents' }} />
+      <Tabs.Screen name="favourites" options={{ title: 'Favourites' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }
