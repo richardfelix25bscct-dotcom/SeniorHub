@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import {
   Alert,
   Linking,
@@ -100,6 +101,12 @@ export default function SchemesScreen() {
           key={scheme.id}
           scheme={scheme}
           onApply={openApplication}
+          onOpenDetails={(selectedScheme) => {
+            router.push({
+              pathname: '/scheme/[schemeId]',
+              params: { schemeId: selectedScheme.id },
+            });
+          }}
         />
       ))}
     </ScrollView>

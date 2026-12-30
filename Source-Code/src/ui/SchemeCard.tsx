@@ -4,9 +4,10 @@ import type { GovernmentScheme } from '../domain/schemes';
 type SchemeCardProps = {
   scheme: GovernmentScheme;
   onApply: (scheme: GovernmentScheme) => void;
+  onOpenDetails: (scheme: GovernmentScheme) => void;
 };
 
-export function SchemeCard({ scheme, onApply }: SchemeCardProps) {
+export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.categoryBadge}>
@@ -26,17 +27,31 @@ export function SchemeCard({ scheme, onApply }: SchemeCardProps) {
         <Text style={styles.detailText}>{scheme.eligibility}</Text>
       </View>
 
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`Open application website for ${scheme.name}`}
-        onPress={() => onApply(scheme)}
-        style={({ pressed }) => [
-          styles.applyButton,
-          pressed && styles.applyButtonPressed,
-        ]}
-      >
-        <Text style={styles.applyText}>View / Apply</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View details for ${scheme.name}`}
+          onPress={() => onOpenDetails(scheme)}
+          style={({ pressed }) => [
+            styles.detailsButton,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          <Text style={styles.detailsText}>View Details</Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Open application website for ${scheme.name}`}
+          onPress={() => onApply(scheme)}
+          style={({ pressed }) => [
+            styles.applyButton,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          <Text style={styles.applyText}>Official Link</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -89,7 +104,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
   },
+  actions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  detailsButton: {
+    flex: 1,
+    minHeight: 52,
+    marginTop: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#1D4E89',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   applyButton: {
+    flex: 1,
     minHeight: 52,
     marginTop: 18,
     borderRadius: 14,
@@ -97,8 +128,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  applyButtonPressed: {
+  buttonPressed: {
     opacity: 0.82,
+  },
+  detailsText: {
+    color: '#1D4E89',
+    fontSize: 15,
+    fontWeight: '700',
   },
   applyText: {
     color: '#FFFFFF',
