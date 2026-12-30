@@ -4,7 +4,7 @@ This repository is configured as an Expo/React Native/TypeScript application.
 
 - Application source: `Source-Code/`
 - Backend source: `backend/` (FastAPI API using Supabase Auth and PostgreSQL)
-- Development guide: `Source-Code/README.md`
+- Development guide: `Source-Code/Readme.md`
 - Backend setup: `backend/README.md`
 - Screenshots: `assets/`
 - Generated release artifacts: `apk/`

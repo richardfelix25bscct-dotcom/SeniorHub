@@ -195,7 +195,7 @@ export default function SchemesScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear search and category filters"
+            accessibilityLabel={t.resetFilters}
             onPress={() => {
               setSearchQuery('');
               setActiveCategory('All');

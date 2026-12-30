@@ -1,7 +1,8 @@
 # SeniorHub
 
-SeniorHub is an Expo/React Native application for coordinating care, appointments,
-services, community support, and family/caregiver access.
+SeniorHub is an Expo/React Native application for older adults to browse government
+schemes, check indicative eligibility, and manage per-scheme document checklists and
+favourites in English or Tamil.
 
 ## Stack
 
@@ -13,9 +14,6 @@ services, community support, and family/caregiver access.
 - Expo SQLite
 - Expo Secure Store
 - Supabase Auth client
-- Expo Notifications
-- Expo Location
-- React Native Community NetInfo
 
 ## Development
 
