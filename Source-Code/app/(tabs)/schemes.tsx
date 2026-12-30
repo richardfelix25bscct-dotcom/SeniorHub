@@ -17,16 +17,37 @@ import {
   type SchemeCategory,
 } from '../../src/domain/schemes';
 import { SchemeCard } from '../../src/ui/SchemeCard';
+import { SchemeSearchBar } from '../../src/ui/SchemeSearchBar';
 
 type SchemeFilter = 'All' | SchemeCategory;
 
 export default function SchemesScreen() {
   const insets = useSafeAreaInsets();
   const [activeCategory, setActiveCategory] = useState<SchemeFilter>('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredSchemes = activeCategory === 'All'
-    ? GOVERNMENT_SCHEMES
-    : GOVERNMENT_SCHEMES.filter((scheme) => scheme.category === activeCategory);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredSchemes = GOVERNMENT_SCHEMES.filter((scheme) => {
+    const matchesCategory = activeCategory === 'All'
+      || scheme.category === activeCategory;
+
+    if (!matchesCategory) return false;
+    if (!normalizedQuery) return true;
+
+    const searchableText = [
+      scheme.name,
+      scheme.department,
+      scheme.category,
+      scheme.description,
+      scheme.benefit,
+      scheme.eligibility,
+      ...scheme.benefits,
+      ...scheme.eligibilityConditions,
+      ...scheme.requiredDocuments,
+    ].join(' ').toLowerCase();
+
+    return searchableText.includes(normalizedQuery);
+  });
 
   const openApplication = async (scheme: GovernmentScheme) => {
     try {
@@ -60,6 +81,11 @@ export default function SchemesScreen() {
           Browse benefits and official application information for senior citizens.
         </Text>
       </View>
+
+      <SchemeSearchBar
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+      />
 
       <ScrollView
         horizontal
@@ -96,19 +122,39 @@ export default function SchemesScreen() {
         {filteredSchemes.length} {filteredSchemes.length === 1 ? 'scheme' : 'schemes'}
       </Text>
 
-      {filteredSchemes.map((scheme) => (
-        <SchemeCard
-          key={scheme.id}
-          scheme={scheme}
-          onApply={openApplication}
-          onOpenDetails={(selectedScheme) => {
-            router.push({
-              pathname: '/scheme/[schemeId]',
-              params: { schemeId: selectedScheme.id },
-            });
-          }}
-        />
-      ))}
+      {filteredSchemes.length > 0 ? (
+        filteredSchemes.map((scheme) => (
+          <SchemeCard
+            key={scheme.id}
+            scheme={scheme}
+            onApply={openApplication}
+            onOpenDetails={(selectedScheme) => {
+              router.push({
+                pathname: '/scheme/[schemeId]',
+                params: { schemeId: selectedScheme.id },
+              });
+            }}
+          />
+        ))
+      ) : (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>No schemes found</Text>
+          <Text style={styles.emptyText}>
+            Try another keyword or choose a different category.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search and category filters"
+            onPress={() => {
+              setSearchQuery('');
+              setActiveCategory('All');
+            }}
+            style={styles.resetButton}
+          >
+            <Text style={styles.resetButtonText}>Reset Filters</Text>
+          </Pressable>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -172,5 +218,42 @@ const styles = StyleSheet.create({
     color: '#5A6878',
     fontSize: 14,
     fontWeight: '600',
+  },
+  emptyState: {
+    minHeight: 220,
+    marginBottom: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#DDE6F2',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyTitle: {
+    color: '#17324D',
+    fontSize: 21,
+    fontWeight: '700',
+  },
+  emptyText: {
+    marginTop: 8,
+    color: '#5A6878',
+    fontSize: 16,
+    lineHeight: 23,
+    textAlign: 'center',
+  },
+  resetButton: {
+    minHeight: 52,
+    marginTop: 18,
+    borderRadius: 14,
+    backgroundColor: '#1D4E89',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  resetButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
