@@ -18,11 +18,14 @@ import {
 } from '../../src/domain/schemes';
 import { SchemeCard } from '../../src/ui/SchemeCard';
 import { SchemeSearchBar } from '../../src/ui/SchemeSearchBar';
+import { useLanguage } from '../../src/i18n/LanguageContext';
+import { schemeTranslations } from '../../src/i18n/schemeTranslations';
 
 type SchemeFilter = 'All' | SchemeCategory;
 
 export default function SchemesScreen() {
   const insets = useSafeAreaInsets();
+  const { language, t } = useLanguage();
   const [activeCategory, setActiveCategory] = useState<SchemeFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -34,16 +37,17 @@ export default function SchemesScreen() {
     if (!matchesCategory) return false;
     if (!normalizedQuery) return true;
 
+    const local = schemeTranslations[scheme.id][language];
     const searchableText = [
-      scheme.name,
-      scheme.department,
+      local.name,
+      local.department,
       scheme.category,
-      scheme.description,
-      scheme.benefit,
-      scheme.eligibility,
-      ...scheme.benefits,
-      ...scheme.eligibilityConditions,
-      ...scheme.requiredDocuments,
+      local.description,
+      local.benefit,
+      local.eligibility,
+      ...local.benefits,
+      ...local.eligibilityConditions,
+      ...local.requiredDocuments,
     ].join(' ').toLowerCase();
 
     return searchableText.includes(normalizedQuery);
@@ -76,9 +80,11 @@ export default function SchemesScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>Government Schemes</Text>
+        <Text style={styles.title}>{t.governmentSchemes}</Text>
         <Text style={styles.description}>
-          Browse benefits and official application information for senior citizens.
+          {language === 'ta'
+            ? 'முதியோருக்கான நன்மைகள் மற்றும் அதிகாரப்பூர்வ விண்ணப்ப தகவல்களைப் பாருங்கள்.'
+            : 'Browse benefits and official application information for senior citizens.'}
         </Text>
       </View>
 
@@ -111,7 +117,10 @@ export default function SchemesScreen() {
                   isActive && styles.categoryButtonTextActive,
                 ]}
               >
-                {category}
+                {category === 'All' ? t.all :
+                  category === 'Pension' ? t.pension :
+                  category === 'Healthcare' ? t.healthcare :
+                  category === 'Travel' ? t.travel : t.other}
               </Text>
             </Pressable>
           );
@@ -119,7 +128,7 @@ export default function SchemesScreen() {
       </ScrollView>
 
       <Text style={styles.resultsText}>
-        {filteredSchemes.length} {filteredSchemes.length === 1 ? 'scheme' : 'schemes'}
+        {filteredSchemes.length} {filteredSchemes.length === 1 ? t.schemeCountSingular : t.schemeCountPlural}
       </Text>
 
       {filteredSchemes.length > 0 ? (
@@ -138,9 +147,9 @@ export default function SchemesScreen() {
         ))
       ) : (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>No schemes found</Text>
+          <Text style={styles.emptyTitle}>{t.noSchemes}</Text>
           <Text style={styles.emptyText}>
-            Try another keyword or choose a different category.
+            {t.noSchemesDescription}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -151,7 +160,7 @@ export default function SchemesScreen() {
             }}
             style={styles.resetButton}
           >
-            <Text style={styles.resetButtonText}>Reset Filters</Text>
+            <Text style={styles.resetButtonText}>{t.resetFilters}</Text>
           </Pressable>
         </View>
       )}

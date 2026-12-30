@@ -2,6 +2,7 @@ import { Link, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SENIORHUB_ROUTES } from '../../src/navigation/routes';
+import { useLanguage } from '../../src/i18n/LanguageContext';
 
 type NavigationCardProps = {
   href: Href;
@@ -42,6 +43,7 @@ function NavigationCard({
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useLanguage();
 
   return (
     <ScrollView
@@ -56,41 +58,41 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.welcomeCard}>
-        <Text style={styles.eyebrow}>Welcome to SeniorHub</Text>
-        <Text style={styles.welcomeTitle}>How can we help you today?</Text>
+        <Text style={styles.eyebrow}>{t.welcomeEyebrow}</Text>
+        <Text style={styles.welcomeTitle}>{t.welcomeTitle}</Text>
         <Text style={styles.welcomeDescription}>
-          Explore support, check your eligibility, and keep important documents in one place.
+          {t.welcomeDescription}
         </Text>
       </View>
 
-      <Text style={styles.sectionTitle}>What would you like to do?</Text>
+      <Text style={styles.sectionTitle}>{t.homeSectionTitle}</Text>
 
       <View style={styles.cardGrid}>
         <NavigationCard
           href={SENIORHUB_ROUTES.schemes}
-          title="Government Schemes"
-          description="Discover benefits and support available to you"
+          title={t.governmentSchemes}
+          description={t.governmentSchemesDescription}
           symbol="GS"
           backgroundColor="#DCEAFF"
         />
         <NavigationCard
           href={SENIORHUB_ROUTES.eligibility}
-          title="Check Eligibility"
-          description="See which schemes you may qualify for"
+          title={t.checkEligibility}
+          description={t.checkEligibilityDescription}
           symbol="CE"
           backgroundColor="#DFF3E7"
         />
         <NavigationCard
           href={SENIORHUB_ROUTES.documents}
-          title="My Documents"
-          description="Organise and access your important documents"
+          title={t.myDocuments}
+          description={t.myDocumentsDescription}
           symbol="MD"
           backgroundColor="#FFF0D5"
         />
         <NavigationCard
           href={SENIORHUB_ROUTES.favourites}
-          title="Favourites"
-          description="Revisit the schemes you saved"
+          title={t.favourites}
+          description={t.favouritesDescription}
           symbol="FV"
           backgroundColor="#F1E4FA"
         />

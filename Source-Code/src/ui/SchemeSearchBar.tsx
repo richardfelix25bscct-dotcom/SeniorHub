@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type SchemeSearchBarProps = {
   value: string;
@@ -9,17 +10,18 @@ export function SchemeSearchBar({
   value,
   onChangeText,
 }: SchemeSearchBarProps) {
+  const { t } = useLanguage();
   return (
     <View style={styles.container}>
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder="Search scheme name or keyword"
+        placeholder={t.searchPlaceholder}
         placeholderTextColor="#68758A"
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
-        accessibilityLabel="Search government schemes"
+        accessibilityLabel={t.searchAccessibility}
         accessibilityHint="Search by scheme name or keyword"
         style={styles.input}
       />
@@ -33,7 +35,7 @@ export function SchemeSearchBar({
             pressed && styles.clearButtonPressed,
           ]}
         >
-          <Text style={styles.clearText}>Clear</Text>
+          <Text style={styles.clearText}>{t.clearSearch}</Text>
         </Pressable>
       ) : null}
     </View>

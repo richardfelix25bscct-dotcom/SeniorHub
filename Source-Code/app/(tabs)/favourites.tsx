@@ -1,10 +1,12 @@
 import { FeaturePlaceholder } from '../../src/ui/FeaturePlaceholder';
+import { useLanguage } from '../../src/i18n/LanguageContext';
 
 export default function FavouritesScreen() {
+  const { t } = useLanguage();
   return (
     <FeaturePlaceholder
-      title="Favourites"
-      description="Return quickly to schemes and resources you have saved."
+      title={t.favouritesTitle}
+      description={t.favouritesScreenDescription}
     />
   );
 }

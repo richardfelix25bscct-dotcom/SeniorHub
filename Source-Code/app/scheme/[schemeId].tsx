@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GOVERNMENT_SCHEMES, type GovernmentScheme } from '../../src/domain/schemes';
+import { useLanguage } from '../../src/i18n/LanguageContext';
+import { schemeTranslations } from '../../src/i18n/schemeTranslations';
 
 type DetailSectionProps = {
   title: string;
@@ -42,12 +44,16 @@ function BulletList({ items }: { items: string[] }) {
 
 export default function SchemeDetailsScreen() {
   const insets = useSafeAreaInsets();
+  const { language, t } = useLanguage();
   const { schemeId } = useLocalSearchParams<{ schemeId?: string }>();
 
   const scheme = useMemo(
     () => GOVERNMENT_SCHEMES.find((item) => item.id === schemeId),
     [schemeId],
   );
+  const local = scheme
+    ? schemeTranslations[scheme.id][language]
+    : null;
 
   const openOfficialLink = async (selectedScheme: GovernmentScheme) => {
     try {
@@ -70,9 +76,9 @@ export default function SchemeDetailsScreen() {
           { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
         ]}
       >
-        <Text style={styles.missingTitle}>Scheme not found</Text>
+        <Text style={styles.missingTitle}>{t.schemeNotFound}</Text>
         <Text style={styles.missingText}>
-          This scheme may no longer be available or the link is incomplete.
+          {t.schemeNotFoundDescription}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -80,7 +86,7 @@ export default function SchemeDetailsScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Text style={styles.backButtonText}>Back to Schemes</Text>
+          <Text style={styles.backButtonText}>{t.backToSchemes}</Text>
         </Pressable>
       </View>
     );
@@ -101,48 +107,52 @@ export default function SchemeDetailsScreen() {
         onPress={() => router.back()}
         style={styles.backLink}
       >
-        <Text style={styles.backLinkText}>← Back</Text>
+        <Text style={styles.backLinkText}>← {t.back}</Text>
       </Pressable>
 
       <View style={styles.hero}>
         <View style={styles.categoryBadge}>
-          <Text style={styles.categoryText}>{scheme.category}</Text>
+          <Text style={styles.categoryText}>
+            {scheme.category === 'Pension' ? t.pension :
+              scheme.category === 'Healthcare' ? t.healthcare :
+              scheme.category === 'Travel' ? t.travel : t.other}
+          </Text>
         </View>
-        <Text style={styles.title}>{scheme.name}</Text>
-        <Text style={styles.department}>{scheme.department}</Text>
+        <Text style={styles.title}>{local?.name}</Text>
+        <Text style={styles.department}>{local?.department}</Text>
       </View>
 
-      <DetailSection title="Description">
-        <Text style={styles.bodyText}>{scheme.description}</Text>
+      <DetailSection title={t.description}>
+        <Text style={styles.bodyText}>{local?.description}</Text>
       </DetailSection>
 
-      <DetailSection title="Benefits">
-        <BulletList items={scheme.benefits} />
+      <DetailSection title={t.benefits}>
+        <BulletList items={local?.benefits ?? []} />
       </DetailSection>
 
-      <DetailSection title="Eligibility Conditions">
-        <BulletList items={scheme.eligibilityConditions} />
+      <DetailSection title={t.eligibilityConditions}>
+        <BulletList items={local?.eligibilityConditions ?? []} />
       </DetailSection>
 
-      <DetailSection title="Required Documents">
-        <BulletList items={scheme.requiredDocuments} />
+      <DetailSection title={t.requiredDocuments}>
+        <BulletList items={local?.requiredDocuments ?? []} />
       </DetailSection>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Official Application Link</Text>
+        <Text style={styles.sectionTitle}>{t.officialApplicationLink}</Text>
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={scheme.applicationLabel}
+          accessibilityLabel={local?.applicationLabel}
           onPress={() => openOfficialLink(scheme)}
           style={({ pressed }) => [
             styles.applicationButton,
             pressed && styles.applicationButtonPressed,
           ]}
         >
-          <Text style={styles.applicationButtonText}>{scheme.applicationLabel}</Text>
+          <Text style={styles.applicationButtonText}>{local?.applicationLabel}</Text>
         </Pressable>
         <Text style={styles.linkHint}>
-          Always verify current rules and eligibility on the official government website.
+          {t.officialLinkHint}
         </Text>
       </View>
     </ScrollView>

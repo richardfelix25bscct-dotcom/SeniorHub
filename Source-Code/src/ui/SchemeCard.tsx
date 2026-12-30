@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GovernmentScheme } from '../domain/schemes';
+import { useLanguage } from '../i18n/LanguageContext';
+import { schemeTranslations } from '../i18n/schemeTranslations';
 
 type SchemeCardProps = {
   scheme: GovernmentScheme;
@@ -8,23 +10,29 @@ type SchemeCardProps = {
 };
 
 export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) {
+  const { language, t } = useLanguage();
+  const local = schemeTranslations[scheme.id][language];
   return (
     <View style={styles.card}>
       <View style={styles.categoryBadge}>
-        <Text style={styles.categoryText}>{scheme.category}</Text>
+        <Text style={styles.categoryText}>
+          {scheme.category === 'Pension' ? t.pension :
+            scheme.category === 'Healthcare' ? t.healthcare :
+            scheme.category === 'Travel' ? t.travel : t.other}
+        </Text>
       </View>
 
-      <Text style={styles.title}>{scheme.name}</Text>
-      <Text style={styles.description}>{scheme.description}</Text>
+      <Text style={styles.title}>{local.name}</Text>
+      <Text style={styles.description}>{local.description}</Text>
 
       <View style={styles.detailRow}>
-        <Text style={styles.detailLabel}>Benefit</Text>
-        <Text style={styles.detailText}>{scheme.benefit}</Text>
+        <Text style={styles.detailLabel}>{t.benefit}</Text>
+        <Text style={styles.detailText}>{local.benefit}</Text>
       </View>
 
       <View style={styles.detailRow}>
-        <Text style={styles.detailLabel}>Eligibility</Text>
-        <Text style={styles.detailText}>{scheme.eligibility}</Text>
+        <Text style={styles.detailLabel}>{t.eligibility}</Text>
+        <Text style={styles.detailText}>{local.eligibility}</Text>
       </View>
 
       <View style={styles.actions}>
@@ -37,7 +45,7 @@ export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) 
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.detailsText}>View Details</Text>
+          <Text style={styles.detailsText}>{t.viewDetails}</Text>
         </Pressable>
 
         <Pressable
@@ -49,7 +57,7 @@ export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) 
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.applyText}>Official Link</Text>
+          <Text style={styles.applyText}>{t.officialLink}</Text>
         </Pressable>
       </View>
     </View>
