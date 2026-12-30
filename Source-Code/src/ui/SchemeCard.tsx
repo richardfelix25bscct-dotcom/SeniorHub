@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GovernmentScheme } from '../domain/schemes';
 import { useLanguage } from '../i18n/LanguageContext';
 import { schemeTranslations } from '../i18n/schemeTranslations';
 import { useAccessibility } from '../i18n/AccessibilityContext';
+import { useFavorites } from '../i18n/FavoritesContext';
 
 type SchemeCardProps = {
   scheme: GovernmentScheme;
@@ -13,15 +14,47 @@ type SchemeCardProps = {
 export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) {
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
+  const { favorites, isLoading: favoritesLoading, isSaving, toggleFavorite } = useFavorites();
   const local = schemeTranslations[scheme.id][language];
+  const isFavorite = favorites.includes(scheme.id);
+
+  const onToggleFavorite = async () => {
+    try {
+      await toggleFavorite(scheme.id);
+    } catch {
+      Alert.alert(t.favoriteActionError);
+    }
+  };
+
   return (
     <View style={styles.card}>
-      <View style={styles.categoryBadge}>
-        <Text style={[styles.categoryText, { fontSize: 14 * fontScale }]}>
-          {scheme.category === 'Pension' ? t.pension :
-            scheme.category === 'Healthcare' ? t.healthcare :
-            scheme.category === 'Travel' ? t.travel : t.other}
-        </Text>
+      <View style={styles.cardHeading}>
+        <View style={styles.categoryBadge}>
+          <Text style={[styles.categoryText, { fontSize: 14 * fontScale }]}>
+            {scheme.category === 'Pension' ? t.pension :
+              scheme.category === 'Healthcare' ? t.healthcare :
+              scheme.category === 'Travel' ? t.travel : t.other}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? t.favoriteRemove : t.favoriteSave}
+          accessibilityState={{ selected: isFavorite, disabled: favoritesLoading || isSaving }}
+          disabled={favoritesLoading || isSaving}
+          onPress={() => void onToggleFavorite()}
+          style={({ pressed }) => [
+            styles.favoriteButton,
+            pressed && styles.buttonPressed,
+            (favoritesLoading || isSaving) && styles.buttonDisabled,
+          ]}
+        >
+          <Text style={[styles.favoriteIcon, { fontSize: 25 * fontScale }]}>
+            {isFavorite ? '★' : '☆'}
+          </Text>
+          <Text style={[styles.favoriteLabel, { fontSize: 13 * fontScale }]}>
+            {isFavorite ? t.favoriteSaved : t.favoriteSave}
+          </Text>
+        </Pressable>
       </View>
 
       <Text style={[styles.title, { fontSize: 22 * fontScale, lineHeight: 30 * fontScale }]}>{local.name}</Text>
@@ -75,12 +108,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     padding: 20,
   },
+  cardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   categoryBadge: {
     alignSelf: 'flex-start',
     borderRadius: 999,
     backgroundColor: '#E8F0FA',
     paddingHorizontal: 12,
     paddingVertical: 7,
+  },
+  favoriteButton: {
+    minWidth: 52,
+    minHeight: 52,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#718198',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  favoriteIcon: {
+    color: '#174478',
+    fontSize: 25,
+    lineHeight: 28,
+    fontWeight: '700',
+  },
+  favoriteLabel: {
+    color: '#17324D',
+    fontSize: 13,
+    lineHeight: 17,
+    textAlign: 'center',
+    fontWeight: '700',
   },
   categoryText: {
     color: '#17324D',
@@ -140,6 +204,9 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     opacity: 0.82,
+  },
+  buttonDisabled: {
+    opacity: 0.58,
   },
   detailsText: {
     color: '#1D4E89',

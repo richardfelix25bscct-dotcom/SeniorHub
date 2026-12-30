@@ -118,6 +118,15 @@ export const english = {
   documentsTryAgain: 'Try again',
   favouritesTitle: 'Favourites',
   favouritesScreenDescription: 'Return quickly to schemes and resources you have saved.',
+  favoriteSave: 'Save to favourites',
+  favoriteRemove: 'Remove from favourites',
+  favoriteSaved: 'Saved',
+  favoriteEmptyTitle: 'No favourite schemes yet',
+  favoriteEmptyDescription: 'Save a scheme to find it quickly here.',
+  favoriteBrowseSchemes: 'Browse schemes',
+  favoriteLoadError: 'Saved schemes could not be loaded.',
+  favoriteActionError: 'Your favourites could not be updated. Please try again.',
+  favoriteRetry: 'Retry',
 };
 
 export const tamil: TranslationMap = {
@@ -236,4 +245,13 @@ export const tamil: TranslationMap = {
   documentsTryAgain: 'மீண்டும் முயற்சிக்கவும்',
   favouritesTitle: 'பிடித்தவை',
   favouritesScreenDescription: 'நீங்கள் சேமித்த திட்டங்கள் மற்றும் தகவல்களை விரைவாக மீண்டும் பார்க்கவும்.',
+  favoriteSave: 'பிடித்தவற்றில் சேமிக்கவும்',
+  favoriteRemove: 'பிடித்தவற்றிலிருந்து நீக்கவும்',
+  favoriteSaved: 'சேமிக்கப்பட்டது',
+  favoriteEmptyTitle: 'பிடித்த திட்டங்கள் இன்னும் இல்லை',
+  favoriteEmptyDescription: 'ஒரு திட்டத்தைச் சேமித்தால் அதை இங்கே விரைவாகக் காணலாம்.',
+  favoriteBrowseSchemes: 'திட்டங்களைப் பார்க்கவும்',
+  favoriteLoadError: 'சேமித்த திட்டங்களை ஏற்ற முடியவில்லை.',
+  favoriteActionError: 'பிடித்தவற்றை புதுப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+  favoriteRetry: 'மீண்டும் முயற்சிக்கவும்',
 };

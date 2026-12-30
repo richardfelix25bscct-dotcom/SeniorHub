@@ -15,6 +15,7 @@ import { GOVERNMENT_SCHEMES, type GovernmentScheme } from '../../src/domain/sche
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { schemeTranslations } from '../../src/i18n/schemeTranslations';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
+import { useFavorites } from '../../src/i18n/FavoritesContext';
 
 type DetailSectionProps = {
   title: string;
@@ -48,6 +49,7 @@ export default function SchemeDetailsScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
+  const { favorites, isLoading: favoritesLoading, isSaving, toggleFavorite } = useFavorites();
   const { schemeId } = useLocalSearchParams<{ schemeId?: string }>();
 
   const scheme = useMemo(
@@ -57,6 +59,15 @@ export default function SchemeDetailsScreen() {
   const local = scheme
     ? schemeTranslations[scheme.id][language]
     : null;
+  const isFavorite = scheme ? favorites.includes(scheme.id) : false;
+
+  const toggleSchemeFavorite = async (schemeId: string) => {
+    try {
+      await toggleFavorite(schemeId);
+    } catch {
+      Alert.alert(t.favoriteActionError);
+    }
+  };
 
   const openOfficialLink = async (selectedScheme: GovernmentScheme) => {
     try {
@@ -123,6 +134,22 @@ export default function SchemeDetailsScreen() {
         </View>
         <Text style={[styles.title, { fontSize: 29 * fontScale, lineHeight: 38 * fontScale }]}>{local?.name}</Text>
         <Text style={[styles.department, { fontSize: 17 * fontScale, lineHeight: 25 * fontScale }]}>{local?.department}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? t.favoriteRemove : t.favoriteSave}
+          accessibilityState={{ selected: isFavorite, disabled: favoritesLoading || isSaving }}
+          disabled={favoritesLoading || isSaving}
+          onPress={() => void toggleSchemeFavorite(scheme.id)}
+          style={({ pressed }) => [
+            styles.favoriteButton,
+            pressed && styles.applicationButtonPressed,
+            (favoritesLoading || isSaving) && styles.disabledButton,
+          ]}
+        >
+          <Text style={[styles.favoriteButtonText, { fontSize: 17 * fontScale, lineHeight: 25 * fontScale }]}>
+            {isFavorite ? '★ ' : '☆ '}{isFavorite ? t.favoriteRemove : t.favoriteSave}
+          </Text>
+        </Pressable>
       </View>
 
       <DetailSection title={t.description} fontScale={fontScale}>
@@ -211,6 +238,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  favoriteButton: {
+    minHeight: 56,
+    marginTop: 16,
+    alignSelf: 'flex-start',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  favoriteButtonText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '700',
+  },
   section: {
     marginTop: 14,
     borderRadius: 18,
@@ -264,6 +307,9 @@ const styles = StyleSheet.create({
   },
   applicationButtonPressed: {
     opacity: 0.82,
+  },
+  disabledButton: {
+    opacity: 0.58,
   },
   applicationButtonText: {
     color: '#FFFFFF',

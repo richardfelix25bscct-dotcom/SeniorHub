@@ -47,6 +47,8 @@ answers about household income criteria, PM-JAY listing, and areas of interest. 
 are indicative only and direct users to verify scheme rules with the responsible agency.
 The Documents tab provides per-scheme required-document checklists and locally saved
 completion progress.
+Schemes can be saved from list cards or scheme details; the Favourites tab lists saved
+schemes and lets users remove them. Saved IDs are stored locally.
 
 Native credentials, API endpoints, notification credentials, and other secrets
 must be supplied through environment-specific configuration and never committed.
