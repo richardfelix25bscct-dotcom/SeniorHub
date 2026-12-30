@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -11,8 +11,11 @@ import { loadDocumentProgress, saveDocumentProgress, type DocumentProgress } fro
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
+import { useAuth } from '../../src/i18n/AuthContext';
 
 export default function DocumentsScreen() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
@@ -23,22 +26,32 @@ export default function DocumentsScreen() {
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const loadGeneration = useRef(0);
 
   const loadProgress = useCallback(async () => {
+    const generation = ++loadGeneration.current;
     setIsLoading(true);
     setLoadError(false);
-    try {
-      const savedProgress = await loadDocumentProgress();
-      setProgress(savedProgress);
-    } catch {
-      setLoadError(true);
-    } finally {
+    setProgress({});
+    if (!userId) {
       setIsLoading(false);
+      return;
     }
-  }, []);
+    try {
+      const savedProgress = await loadDocumentProgress(userId);
+      if (loadGeneration.current === generation) setProgress(savedProgress);
+    } catch {
+      if (loadGeneration.current === generation) setLoadError(true);
+    } finally {
+      if (loadGeneration.current === generation) setIsLoading(false);
+    }
+  }, [userId]);
 
   useEffect(() => {
     void loadProgress();
+    return () => {
+      loadGeneration.current += 1;
+    };
   }, [loadProgress]);
 
   const documentRows = useMemo(
@@ -58,6 +71,7 @@ export default function DocumentsScreen() {
     : Math.round((completedCount / documentRows.length) * 100);
 
   const toggleDocument = async (documentKey: string) => {
+    if (!userId) return;
     const nextProgress = {
       ...progress,
       [documentKey]: !progress[documentKey],
@@ -66,7 +80,7 @@ export default function DocumentsScreen() {
     setIsSaving(true);
     setSaveError(false);
     try {
-      await saveDocumentProgress(nextProgress);
+      await saveDocumentProgress(userId, nextProgress);
       setProgress(nextProgress);
     } catch {
       setSaveError(true);

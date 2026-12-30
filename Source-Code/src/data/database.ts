@@ -106,9 +106,20 @@ async function openAndInitializeDatabase() {
     CREATE TABLE IF NOT EXISTS scheme_favourites (
       scheme_id TEXT PRIMARY KEY NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS user_scheme_favourites (
+      user_id TEXT NOT NULL,
+      scheme_id TEXT NOT NULL,
+      PRIMARY KEY (user_id, scheme_id)
+    );
     CREATE TABLE IF NOT EXISTS document_progress (
       document_key TEXT PRIMARY KEY NOT NULL,
       completed INTEGER NOT NULL CHECK (completed IN (0, 1))
+    );
+    CREATE TABLE IF NOT EXISTS user_document_progress (
+      user_id TEXT NOT NULL,
+      document_key TEXT NOT NULL,
+      completed INTEGER NOT NULL CHECK (completed IN (0, 1)),
+      PRIMARY KEY (user_id, document_key)
     );
     CREATE TABLE IF NOT EXISTS cached_schemes (
       scheme_id TEXT PRIMARY KEY NOT NULL,

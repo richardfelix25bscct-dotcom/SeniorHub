@@ -1,10 +1,22 @@
-import { Tabs } from 'expo-router';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Redirect, Tabs } from 'expo-router';
+import { useAuth } from '../../src/i18n/AuthContext';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 
 export default function TabsLayout() {
+  const { isLoading, user } = useAuth();
   const { t } = useLanguage();
   const { fontScale } = useAccessibility();
+  if (isLoading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color="#174478" />
+      </View>
+    );
+  }
+  if (!user) return <Redirect href="/(auth)/login" />;
+
   return (
     <Tabs
       screenOptions={{
@@ -26,3 +38,12 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F5F8FC',
+  },
+});

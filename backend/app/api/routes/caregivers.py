@@ -2,13 +2,13 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, require_roles
 from app.db.session import get_db_session
-from app.models import CaregiverRelationship, Role, User
+from app.models import CaregiverRelationship, User
 from app.schemas.caregiver import CaregiverLinkCreate, CaregiverLinkRead
 
 router = APIRouter()
@@ -38,21 +38,16 @@ async def request_caregiver_link(
     caregiver: User = Depends(require_roles("caregiver")),
     db: AsyncSession = Depends(get_db_session),
 ) -> CaregiverRelationship:
-    senior = await db.scalar(
-        select(User)
-        .join(User.roles)
-        .where(
-            User.id == body.senior_id,
-            User.is_active.is_(True),
-            Role.name == "senior",
-        )
+    is_senior = await db.scalar(
+        text("SELECT public.is_active_senior(:senior_id)"),
+        {"senior_id": body.senior_id},
     )
-    if senior is None or senior.id == caregiver.id:
+    if not is_senior or body.senior_id == caregiver.id:
         raise HTTPException(status_code=404, detail="Senior account not found.")
 
     existing = await db.scalar(
         select(CaregiverRelationship).where(
-            CaregiverRelationship.senior_id == senior.id,
+            CaregiverRelationship.senior_id == body.senior_id,
             CaregiverRelationship.caregiver_id == caregiver.id,
         )
     )
@@ -60,19 +55,17 @@ async def request_caregiver_link(
         if existing.status == "revoked":
             existing.status = "pending"
             existing.updated_at = datetime.now(UTC)
-            await db.commit()
-            await db.refresh(existing)
+            await db.flush()
             return existing
         raise HTTPException(status_code=409, detail="A caregiver link already exists.")
 
-    link = CaregiverRelationship(senior_id=senior.id, caregiver_id=caregiver.id)
+    link = CaregiverRelationship(senior_id=body.senior_id, caregiver_id=caregiver.id)
     db.add(link)
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="A caregiver link already exists.") from None
-    await db.refresh(link)
     return link
 
 
@@ -91,8 +84,7 @@ async def approve_caregiver_link(
         raise HTTPException(status_code=409, detail="This caregiver request is not pending.")
     link.status = "approved"
     link.updated_at = datetime.now(UTC)
-    await db.commit()
-    await db.refresh(link)
+    await db.flush()
     return link
 
 
@@ -111,6 +103,5 @@ async def revoke_caregiver_link(
         return link
     link.status = "revoked"
     link.updated_at = datetime.now(UTC)
-    await db.commit()
-    await db.refresh(link)
+    await db.flush()
     return link

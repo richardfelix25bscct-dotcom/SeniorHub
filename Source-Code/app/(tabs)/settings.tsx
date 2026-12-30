@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
+import { useAuth } from '../../src/i18n/AuthContext';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { language, setLanguage, t } = useLanguage();
   const { fontScale, fontScaleOptions, preferenceLoadFailed, setFontScale } = useAccessibility();
+  const { user, signOut } = useAuth();
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const changeLanguage = async (nextLanguage: 'en' | 'ta') => {
     try {
@@ -22,6 +26,19 @@ export default function SettingsScreen() {
       await setFontScale(nextFontScale);
     } catch {
       Alert.alert(t.unableToSaveSetting);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+    } catch {
+      console.error('Supabase sign-out failed.');
+      Alert.alert(t.authSignOutFailed);
+    } finally {
+      setIsSigningOut(false);
     }
   };
 
@@ -59,6 +76,28 @@ export default function SettingsScreen() {
               </Pressable>
             );
           })}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { fontSize: 22 * fontScale, lineHeight: 29 * fontScale }]}>
+            {t.authSignedInAs}
+          </Text>
+          <Text style={[styles.sectionDescription, { fontSize: 17 * fontScale, lineHeight: 24 * fontScale }]}>
+            {user?.email}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={isSigningOut}
+            onPress={() => void handleSignOut()}
+            style={({ pressed }) => [
+              styles.signOutButton,
+              (pressed || isSigningOut) && styles.signOutPressed,
+            ]}
+          >
+            <Text style={[styles.signOutText, { fontSize: 18 * fontScale }]}>
+              {t.authSignOut}
+            </Text>
+          </Pressable>
         </View>
       </View>
 
@@ -115,4 +154,7 @@ const styles = StyleSheet.create({
   languageText: { color: '#17324D', fontSize: 18, fontWeight: '700', textAlign: 'center' },
   languageTextActive: { color: '#FFFFFF' },
   errorText: { marginTop: 10, color: '#8B1E16' },
+  signOutButton: { minHeight: 58, marginTop: 16, borderRadius: 14, borderWidth: 2, borderColor: '#8B1E16', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  signOutText: { color: '#8B1E16', fontSize: 18, fontWeight: '700' },
+  signOutPressed: { opacity: 0.75 },
 });

@@ -2,19 +2,14 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import jwt
 import pytest
-from pydantic import ValidationError
+from cryptography.hazmat.primitives.asymmetric import ec
+from jwt import PyJWKClientConnectionError
 
+from app.core import security
 from app.core.config import get_settings
-from app.core.security import (
-    TokenError,
-    create_token,
-    decode_token,
-    hash_password,
-    hash_refresh_token,
-    verify_password,
-)
-from app.schemas.auth import RegisterRequest
+from app.core.security import JwksUnavailableError, TokenError, user_id_from_claims
 
 
 @pytest.fixture(autouse=True)
@@ -23,71 +18,94 @@ def configured_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         "DATABASE_URL",
         "postgresql+asyncpg://seniorhub:password@localhost:5432/seniorhub",
     )
-    monkeypatch.setenv("JWT_SECRET_KEY", "test-only-signing-key-that-is-at-least-32-chars")
+    monkeypatch.setenv("SUPABASE_URL", "https://project-ref.supabase.co")
     monkeypatch.setenv("ENVIRONMENT", "test")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
 
 
-def test_argon2_password_hash_verifies_without_storing_plaintext() -> None:
-    password_hash = hash_password("a-long-test-password-2026")
+def test_supabase_issuer_and_jwks_endpoint_derive_from_project_url() -> None:
+    settings = get_settings()
 
-    assert password_hash.startswith("$argon2id$")
-    assert password_hash != "a-long-test-password-2026"
-    assert verify_password("a-long-test-password-2026", password_hash)
-    assert not verify_password("incorrect-password", password_hash)
-
-
-def test_refresh_token_hash_is_stable_and_not_the_token() -> None:
-    token = "signed-refresh-token"
-
-    assert hash_refresh_token(token) == hash_refresh_token(token)
-    assert hash_refresh_token(token) != token
-
-
-def test_access_and_refresh_token_types_are_not_interchangeable() -> None:
-    now = datetime.now(UTC)
-    token = create_token(
-        subject=uuid4(),
-        token_type="access",
-        expires_at=now + timedelta(minutes=5),
-        token_id=uuid4(),
+    assert settings.supabase_issuer == "https://project-ref.supabase.co/auth/v1"
+    assert (
+        settings.supabase_jwks_url
+        == "https://project-ref.supabase.co/auth/v1/.well-known/jwks.json"
     )
 
-    assert decode_token(token, expected_type="access")["typ"] == "access"
+
+def test_authenticated_claims_return_supabase_user_id() -> None:
+    user_id = uuid4()
+
+    assert user_id_from_claims({"sub": str(user_id), "role": "authenticated"}) == user_id
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {"sub": str(uuid4()), "role": "anon"},
+        {"sub": str(uuid4()), "role": "service_role"},
+        {"sub": str(uuid4()), "role": "authenticated", "is_anonymous": True},
+        {"sub": "not-a-uuid", "role": "authenticated"},
+        {"role": "authenticated"},
+    ],
+)
+def test_non_user_or_malformed_claims_are_rejected(claims: dict[str, object]) -> None:
     with pytest.raises(TokenError):
-        decode_token(token, expected_type="refresh")
+        user_id_from_claims(claims)
 
 
-def test_short_jwt_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("JWT_SECRET_KEY", "too-short")
-    get_settings.cache_clear()
+def test_jwks_connection_failure_is_not_reported_as_bad_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class UnavailableJwksClient:
+        def get_signing_key_from_jwt(self, token: str) -> object:
+            raise PyJWKClientConnectionError("unavailable")
 
-    with pytest.raises(ValueError, match="at least 32 characters"):
-        get_settings()
-
-
-def test_public_registration_cannot_assign_admin_role() -> None:
-    with pytest.raises(ValidationError):
-        RegisterRequest(
-            email="admin@example.org",
-            full_name="Admin Account",
-            password="long-enough-password",
-            role="admin",
-        )
-
-
-def test_registration_trims_profile_name_but_preserves_password_whitespace() -> None:
-    request = RegisterRequest(
-        email="Senior@example.org",
-        full_name="  Senior User  ",
-        password="  twelve-plus-char-password  ",
+    monkeypatch.setattr(
+        security,
+        "get_jwks_client",
+        lambda _url: UnavailableJwksClient(),
     )
 
-    assert request.email == "senior@example.org"
-    assert request.full_name == "Senior User"
-    assert request.password == "  twelve-plus-char-password  "
+    with pytest.raises(JwksUnavailableError):
+        security.decode_token("token")
+
+
+def test_supabase_token_signature_issuer_audience_and_role_are_validated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = get_settings()
+    user_id = uuid4()
+    signing_key = ec.generate_private_key(ec.SECP256R1())
+    now = datetime.now(UTC)
+
+    class SigningKey:
+        key = signing_key.public_key()
+
+    class LocalJwksClient:
+        def get_signing_key_from_jwt(self, token: str) -> object:
+            return SigningKey()
+
+    monkeypatch.setattr(security, "get_jwks_client", lambda _url: LocalJwksClient())
+    claims = {
+        "sub": str(user_id),
+        "role": "authenticated",
+        "iss": settings.supabase_issuer,
+        "aud": "authenticated",
+        "iat": now,
+        "exp": now + timedelta(minutes=5),
+    }
+
+    token = jwt.encode(claims, signing_key, algorithm="ES256")
+
+    assert security.user_id_from_claims(security.decode_token(token)) == user_id
+
+    claims["aud"] = "service_role"
+    invalid_audience_token = jwt.encode(claims, signing_key, algorithm="ES256")
+    with pytest.raises(TokenError):
+        security.decode_token(invalid_audience_token)
 
 
 def test_production_settings_reject_wildcard_hosts(monkeypatch: pytest.MonkeyPatch) -> None:

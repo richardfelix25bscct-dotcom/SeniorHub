@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic import AnyHttpUrl, PostgresDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,33 +14,21 @@ class Settings(BaseSettings):
     )
 
     database_url: PostgresDsn
-    jwt_secret_key: SecretStr
-    jwt_issuer: str = "seniorhub-api"
-    jwt_audience: str = "seniorhub-mobile"
-    access_token_minutes: int = 15
-    refresh_token_days: int = 30
+    supabase_url: AnyHttpUrl
     environment: Literal["development", "test", "production"] = "development"
     cors_origins: str = ""
     trusted_hosts: str = ""
 
-    @field_validator("access_token_minutes")
-    @classmethod
-    def validate_access_token_minutes(cls, value: int) -> int:
-        if not 1 <= value <= 60:
-            raise ValueError("Access tokens must expire within 1 to 60 minutes.")
-        return value
+    @property
+    def supabase_issuer(self) -> str:
+        return f"{str(self.supabase_url).rstrip('/')}/auth/v1"
 
-    @field_validator("refresh_token_days")
-    @classmethod
-    def validate_refresh_token_days(cls, value: int) -> int:
-        if not 1 <= value <= 90:
-            raise ValueError("Refresh token lifetime must be between 1 and 90 days.")
-        return value
+    @property
+    def supabase_jwks_url(self) -> str:
+        return f"{self.supabase_issuer}/.well-known/jwks.json"
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
-        if len(self.jwt_secret_key.get_secret_value()) < 32:
-            raise ValueError("JWT_SECRET_KEY must contain at least 32 characters.")
         if self.environment == "production" and not self.trusted_hosts.strip():
             raise ValueError("TRUSTED_HOSTS must be set in production.")
         if self.environment == "production" and any("*" in host for host in self.trusted_host_list):

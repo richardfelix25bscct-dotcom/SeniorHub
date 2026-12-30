@@ -1,12 +1,14 @@
 # SeniorHub API
 
-Modular FastAPI authentication and account API. PostgreSQL is the required database.
-The Expo app is a public client: signing keys and database credentials belong only in
-the backend environment.
+FastAPI provides authenticated profile and caregiver-link endpoints. Supabase Auth
+owns registration, password verification, email confirmation, and session refresh;
+the API validates Supabase access tokens and does not issue or store passwords.
 
-## Local setup
+## Configuration and local setup
 
-Prerequisites: Python 3.12+ and PostgreSQL.
+Use a Supabase project (or the Supabase local development stack). The migration
+requires Supabase's `auth` schema and the `authenticated` database role; a standalone
+PostgreSQL database is not sufficient.
 
 ```powershell
 cd backend
@@ -16,91 +18,85 @@ python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
-Edit `.env` with a local PostgreSQL connection and a newly generated signing key:
+Set `SUPABASE_URL` to the project URL. Set `DATABASE_URL` to a private PostgreSQL
+connection for that same project. The database identity must be able to assume the
+`authenticated` role for request transactions. Keep `.env`, the database password,
+and any privileged database credentials out of source control and the mobile app.
 
-```powershell
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-Put that output in `JWT_SECRET_KEY`. Never commit `.env` or paste that key into mobile
-configuration. Create the `seniorhub` PostgreSQL database, then run:
+Apply the schema and run the API:
 
 ```powershell
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Development API docs are available at `http://localhost:8000/docs`. They are disabled
-when `ENVIRONMENT=production`.
+The Supabase project must use an asymmetric JWT signing key supported by the API
+(ES256 or RS256). The backend fetches and caches public keys from the project's JWKS
+endpoint and validates signature, issuer, audience, expiry, user subject, and role.
+It rejects anonymous and service-role tokens on user endpoints.
 
-## Modules and data model
+## Data model and access control
 
-- `app/api/routes/` - auth, profile, and caregiver-link endpoints
-- `app/core/` - settings, password hashing, and JWT validation
-- `app/db/` - async SQLAlchemy engine and session dependency
-- `app/models/` - SQLAlchemy tables and relationships
-- `app/schemas/` - validated request and response contracts
-- `migrations/` - Alembic schema history
+- `user_profiles.id` references `auth.users.id`; a database trigger creates and
+  maintains the app profile when Supabase Auth creates or updates an email user.
+- `roles` and `user_roles` hold app roles (`senior`, `caregiver`, `admin`). Signup
+  metadata is limited to senior/caregiver; the trigger ignores attempts to request
+  admin.
+- `caregiver_relationships` references both profiles, prevents self-links and
+  duplicate pairs, and tracks pending/approved/revoked status.
+- Row-level security is enabled and forced for app tables. Profiles and role
+  assignments are visible only to their owner. Caregiver links are visible only to
+  their participants; a caregiver can request a link and only its senior can approve.
+  Either participant can revoke.
+- FastAPI sets verified JWT claims and `SET LOCAL ROLE authenticated` inside each
+  request transaction, so the database RLS policies are enforced by the API as well
+  as by direct Supabase clients.
 
-Tables:
-
-- `users`: normalized unique email, Argon2id password hash, active state, timestamps
-- `roles` and `user_roles`: many-to-many role assignment
-- `auth_sessions`: refresh-token hash, expiry and revocation state, owned by a user
-- `caregiver_relationships`: senior/caregiver foreign keys, pending/approved/revoked
-  status, pair uniqueness, and self-link prevention
-- `login_rate_limits`: HMAC-fingerprinted login identifiers and database-backed limits
-
-Public registration accepts only `senior` or `caregiver`. Admins are not self-assignable;
-provision them on the server with:
+Admin roles are never self-assignable. First create and confirm the user's account
+through Supabase Auth, then run this operator-only command using privileged backend
+database credentials:
 
 ```powershell
-python -m app.cli create-admin --email admin@example.org --full-name "SeniorHub Admin"
+python -m app.cli grant-admin --email admin@example.org
 ```
 
-The command prompts for the password without echoing it and refuses to change the role
-of an existing account.
+This command only grants the role to an existing Supabase profile; it does not create
+an Auth user or handle a password.
 
 ## API
 
-All endpoints are under `/api/v1`:
+All endpoints are under `/api/v1` and require `Authorization: Bearer <Supabase access token>`:
 
-- `POST /auth/register` - create a senior or caregiver account
-- `POST /auth/login` - authenticate; errors do not distinguish unknown email from bad password
-- `POST /auth/refresh` - rotate a refresh token; replay of an old signed token revokes its session
-- `POST /auth/logout` - revoke the refresh session
-- `GET /users/me` - return the authenticated caller's profile
-- `GET /caregiver-links` - list relationships involving the authenticated caller only
-- `POST /caregiver-links` - caregiver requests a link to a senior account
-- `PATCH /caregiver-links/{id}/approve` - only the linked senior can approve
-- `PATCH /caregiver-links/{id}/revoke` - either participant can revoke
+- `GET /users/me` - return the authenticated caller's profile and database-assigned roles.
+- `GET /caregiver-links` - list relationships involving the authenticated caller.
+- `POST /caregiver-links` - caregiver requests a link using a senior's user ID.
+- `PATCH /caregiver-links/{id}/approve` - only the linked senior can approve.
+- `PATCH /caregiver-links/{id}/revoke` - either participant can revoke.
 
-Protected endpoints require an `Authorization: Bearer <access-token>` header. Role
-checks read current database assignments, not client-supplied role claims. Resource
-queries check ownership before returning or changing caregiver relationships.
+Signup, login, logout, and refresh are handled directly by Supabase Auth from the
+mobile app; the old FastAPI `/auth/*` endpoints are intentionally removed.
 
-## Mobile secret boundary
+## Mobile configuration and secret boundary
 
-The mobile app may contain only the public API base URL (for example
-`EXPO_PUBLIC_API_BASE_URL`). `JWT_SECRET_KEY`, `DATABASE_URL`, signing credentials,
-email/SMS provider keys, and privileged admin credentials must stay in the backend's
-environment or managed secret store. Never use an `EXPO_PUBLIC_` variable for a secret.
-Store returned access/refresh tokens in the platform secure credential store, not in
-source code or a public app bundle.
+Copy `Source-Code/.env.example` to `Source-Code/.env` and set
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. A Supabase
+publishable key is intended for public clients and is not an authorization boundary;
+RLS and validated user tokens enforce access.
 
-## Deployment requirements
+Never put a Supabase secret/service-role key, PostgreSQL connection string, database
+password, or signing secret in an `EXPO_PUBLIC_` variable or mobile bundle. The
+backend currently needs only the public project URL plus its private PostgreSQL
+connection string; it does not need a service-role key.
 
-- Use HTTPS and a managed secret store; rotate `JWT_SECRET_KEY` only with a planned
-  session invalidation.
+## Deployment
+
+- Use HTTPS and a managed secret store for the database connection.
 - Set exact `TRUSTED_HOSTS` and browser `CORS_ORIGINS`; do not use wildcard origins.
-- Put an IP-based request limit at the trusted API gateway as well as the per-email
-  database login limit (10 requests per 15-minute window). Do not trust arbitrary
-  `X-Forwarded-For` headers.
-- Do not log request or response bodies for authentication endpoints; they contain
-  passwords or bearer tokens.
+- Keep IP-based API rate limits at the trusted gateway. Supabase Auth owns password
+  and signup rate limits.
+- Do not log request or response bodies; they contain profile data or bearer tokens.
 - Run Alembic migrations as a deployment step; the API does not create schema on boot.
-- Configure backups, alerting, and production DB TLS. Email verification and password
-  recovery delivery are intentionally not enabled until an email provider and flows are
-  configured.
+- Configure email confirmation, redirect URLs, password policy, backups, alerting, and
+  production database TLS in the Supabase project.
 
-Run focused tests with `pytest`.
+Run focused checks with `pytest` and `ruff check app tests migrations`.

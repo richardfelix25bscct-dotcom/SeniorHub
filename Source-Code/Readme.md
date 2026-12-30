@@ -12,6 +12,7 @@ services, community support, and family/caregiver access.
 - Expo Router
 - Expo SQLite
 - Expo Secure Store
+- Supabase Auth client
 - Expo Notifications
 - Expo Location
 - React Native Community NetInfo
@@ -20,6 +21,8 @@ services, community support, and family/caregiver access.
 
 ```powershell
 cd Source-Code
+Copy-Item .env.example .env
+# Set the public Supabase URL and publishable key in .env.
 npm install
 npm run start
 npm run android
@@ -48,16 +51,21 @@ are indicative only and direct users to verify scheme rules with the responsible
 The Documents tab provides per-scheme required-document checklists and locally saved
 completion progress.
 Schemes can be saved from list cards or scheme details; the Favourites tab lists saved
-schemes and lets users remove them. Saved IDs are stored locally.
+schemes and lets users remove them. Favourites and document checklist progress are
+stored in SQLite under the signed-in Supabase user ID, so another account on the same
+device does not see those records.
 
 Scheme information and Tamil/English content are cached in SQLite. Favourites,
 language and text-size preferences, and document checklist progress are stored in the
-same local database and remain available after the app restarts. Existing SecureStore
-values are migrated to SQLite on the first native launch after this update.
+same local database and remain available after the app restarts. Language, text size,
+and scheme cache are device-wide. Existing anonymous favourites/checklist rows are not
+assigned to the first signed-in account; they remain inaccessible rather than risking
+exposure to a different account.
 
-Native credentials, API endpoints, notification credentials, and other secrets
-must be supplied through environment-specific configuration and never committed.
-When connecting to the SeniorHub API, the mobile bundle may contain only its public
-base URL. JWT signing keys, database credentials, and provider credentials remain
-server-side; keep user access and refresh tokens in the platform secure credential
-store.
+The app uses Supabase Auth for email/password signup, sign-in, session persistence,
+token refresh, and sign-out. Supabase URL and publishable key are public client
+configuration; never put a Supabase secret/service-role key, database credentials, or
+signing secrets in Expo variables or the mobile bundle. Native sessions are stored in
+Expo Secure Store; web sessions use browser local storage. Configure the matching
+Supabase project and FastAPI backend using
+the instructions in `../backend/README.md`.

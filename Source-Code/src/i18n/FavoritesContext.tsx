@@ -4,10 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { loadSchemeFavourites, saveSchemeFavourites } from '../data/schemeFavourites';
+import { useAuth } from './AuthContext';
 
 type FavoritesContextValue = {
   favorites: string[];
@@ -21,28 +23,45 @@ type FavoritesContextValue = {
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [favorites, setFavorites] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const loadGeneration = useRef(0);
 
   const retryLoad = useCallback(async () => {
+    const generation = ++loadGeneration.current;
     setIsLoading(true);
     setLoadError(false);
-    try {
-      setFavorites(await loadSchemeFavourites());
-    } catch {
-      setLoadError(true);
-    } finally {
+    if (!userId) {
+      setFavorites([]);
       setIsLoading(false);
+      return;
     }
-  }, []);
+    try {
+      const savedFavorites = await loadSchemeFavourites(userId);
+      if (loadGeneration.current === generation) setFavorites(savedFavorites);
+    } catch {
+      if (loadGeneration.current === generation) setLoadError(true);
+    } finally {
+      if (loadGeneration.current === generation) setIsLoading(false);
+    }
+  }, [userId]);
 
   useEffect(() => {
+    setFavorites([]);
     void retryLoad();
+    return () => {
+      loadGeneration.current += 1;
+    };
   }, [retryLoad]);
 
   const toggleFavorite = useCallback(async (schemeId: string) => {
+    if (!userId) {
+      throw new Error('Sign in before saving scheme favourites.');
+    }
     if (loadError || isLoading) {
       throw new Error('Scheme favourites are not available until saved data loads.');
     }
@@ -56,12 +75,12 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
     setIsSaving(true);
     try {
-      await saveSchemeFavourites(nextFavorites);
+      await saveSchemeFavourites(userId, nextFavorites);
       setFavorites(nextFavorites);
     } finally {
       setIsSaving(false);
     }
-  }, [favorites, isLoading, isSaving, loadError]);
+  }, [favorites, isLoading, isSaving, loadError, userId]);
 
   const value = useMemo(() => ({
     favorites,

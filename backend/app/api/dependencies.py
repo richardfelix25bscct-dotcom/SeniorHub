@@ -1,5 +1,5 @@
+import asyncio
 from collections.abc import Callable
-from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -7,8 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.security import TokenError, decode_token
-from app.db.session import get_db_session
+from app.core.security import (
+    JwksUnavailableError,
+    TokenError,
+    decode_token,
+    user_id_from_claims,
+)
+from app.db.session import get_db_session, set_authenticated_db_context
 from app.models import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -26,11 +31,18 @@ async def get_current_user(
     if credentials is None:
         raise unauthorized
     try:
-        claims = decode_token(credentials.credentials, expected_type="access")
-        user_id = UUID(str(claims["sub"]))
-    except (TokenError, ValueError, KeyError):
+        claims = await asyncio.to_thread(decode_token, credentials.credentials)
+        user_id = user_id_from_claims(claims)
+    except JwksUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service is temporarily unavailable.",
+            headers={"Retry-After": "5"},
+        ) from None
+    except TokenError:
         raise unauthorized from None
 
+    await set_authenticated_db_context(db, user_id)
     result = await db.execute(
         select(User)
         .options(selectinload(User.roles))
