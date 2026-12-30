@@ -65,8 +65,12 @@ an Auth user or handle a password.
 
 ## API
 
-All endpoints are under `/api/v1` and require `Authorization: Bearer <Supabase access token>`:
+All endpoints are under `/api/v1`. The scheme catalog is public; protected endpoints
+require `Authorization: Bearer <Supabase access token>`:
 
+- `GET /schemes` - list the bundled government scheme catalog (public, read-only).
+- `GET /schemes/{scheme_id}` - retrieve one scheme's details (public, read-only).
+- `POST /eligibility/check` - validate answers and return potentially suitable scheme IDs.
 - `GET /users/me` - return the authenticated caller's profile and database-assigned roles.
 - `GET /caregiver-links` - list relationships involving the authenticated caller.
 - `POST /caregiver-links` - caregiver requests a link using a senior's user ID.
@@ -75,6 +79,10 @@ All endpoints are under `/api/v1` and require `Authorization: Bearer <Supabase a
 
 Signup, login, logout, and refresh are handled directly by Supabase Auth from the
 mobile app; the old FastAPI `/auth/*` endpoints are intentionally removed.
+The eligibility endpoint requires a valid user token and does not persist the answers.
+Its results are an initial guide, not an official eligibility decision. The mobile app
+stores the latest catalog in SQLite and calculates a local fallback if the API cannot
+be reached.
 
 ## Mobile configuration and secret boundary
 

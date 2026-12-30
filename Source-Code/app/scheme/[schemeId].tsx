@@ -1,6 +1,8 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -15,6 +17,8 @@ import { useLanguage } from '../../src/i18n/LanguageContext';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 import { useFavorites } from '../../src/i18n/FavoritesContext';
 import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
+import { fetchSchemeDetails } from '../../src/data/apiClient';
+import type { SchemeTranslation } from '../../src/i18n/schemeTranslations';
 
 type DetailSectionProps = {
   title: string;
@@ -44,6 +48,20 @@ function BulletList({ items, fontScale }: { items: string[]; fontScale: number }
   );
 }
 
+function englishTranslation(scheme: GovernmentScheme): SchemeTranslation {
+  return {
+    name: scheme.name,
+    department: scheme.department,
+    description: scheme.description,
+    benefit: scheme.benefit,
+    benefits: scheme.benefits,
+    eligibility: scheme.eligibility,
+    eligibilityConditions: scheme.eligibilityConditions,
+    requiredDocuments: scheme.requiredDocuments,
+    applicationLabel: scheme.applicationLabel,
+  };
+}
+
 export default function SchemeDetailsScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
@@ -52,9 +70,44 @@ export default function SchemeDetailsScreen() {
   const { schemes, translations } = useSchemeCatalog();
   const { schemeId } = useLocalSearchParams<{ schemeId?: string }>();
 
-  const scheme = schemes.find((item) => item.id === schemeId);
+  const cachedScheme = schemes.find((item) => item.id === schemeId);
+  const [remoteScheme, setRemoteScheme] = useState<GovernmentScheme | null>(null);
+  const [isDetailLoading, setIsDetailLoading] = useState(true);
+  const [detailError, setDetailError] = useState(false);
+  const requestGeneration = useRef(0);
+
+  const loadDetails = useCallback(async () => {
+    if (!schemeId) {
+      setIsDetailLoading(false);
+      return;
+    }
+
+    const generation = ++requestGeneration.current;
+    setIsDetailLoading(true);
+    setDetailError(false);
+    try {
+      const fetchedScheme = await fetchSchemeDetails(schemeId);
+      if (requestGeneration.current === generation) setRemoteScheme(fetchedScheme);
+    } catch {
+      if (requestGeneration.current === generation) setDetailError(true);
+    } finally {
+      if (requestGeneration.current === generation) setIsDetailLoading(false);
+    }
+  }, [schemeId]);
+
+  useEffect(() => {
+    void loadDetails();
+    return () => {
+      requestGeneration.current += 1;
+    };
+  }, [loadDetails]);
+
+  const scheme = remoteScheme?.id === schemeId ? remoteScheme : cachedScheme;
+  const cachedTranslation = scheme ? translations[scheme.id]?.[language] : undefined;
   const local = scheme
-    ? translations[scheme.id][language]
+    ? language === 'en'
+      ? englishTranslation(scheme)
+      : cachedTranslation ?? englishTranslation(scheme)
     : null;
   const isFavorite = scheme ? favorites.includes(scheme.id) : false;
 
@@ -87,10 +140,25 @@ export default function SchemeDetailsScreen() {
           { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
         ]}
       >
-        <Text style={[styles.missingTitle, { fontSize: 26 * fontScale, lineHeight: 34 * fontScale }]}>{t.schemeNotFound}</Text>
-        <Text style={[styles.missingText, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>
-          {t.schemeNotFoundDescription}
+        {isDetailLoading ? <ActivityIndicator size="large" color="#174478" /> : null}
+        <Text style={[styles.missingTitle, { fontSize: 26 * fontScale, lineHeight: 34 * fontScale }]}>
+          {isDetailLoading ? t.schemeDetailLoading : t.schemeNotFound}
         </Text>
+        <Text style={[styles.missingText, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>
+          {detailError ? t.schemeDetailOffline : t.schemeNotFoundDescription}
+        </Text>
+        {detailError && !isDetailLoading ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={isDetailLoading}
+            onPress={() => void loadDetails()}
+            style={styles.backButton}
+          >
+            <Text style={[styles.backButtonText, { fontSize: 17 * fontScale }]}>
+              {isDetailLoading ? t.schemeDetailLoading : t.schemeApiRetry}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.backAccessibility}
@@ -120,6 +188,20 @@ export default function SchemeDetailsScreen() {
       >
         <Text style={[styles.backLinkText, { fontSize: 17 * fontScale }]}>← {t.back}</Text>
       </Pressable>
+
+      {isDetailLoading ? (
+        <View style={styles.statusCard}>
+          <ActivityIndicator size="small" color="#174478" />
+          <Text style={[styles.statusText, { fontSize: 16 * fontScale, lineHeight: 24 * fontScale }]}>
+            {t.schemeDetailLoading}
+          </Text>
+        </View>
+      ) : null}
+      {detailError ? (
+        <Text accessibilityRole="alert" style={[styles.offlineWarning, { fontSize: 15 * fontScale, lineHeight: 22 * fontScale }]}>
+          {t.schemeDetailOffline}
+        </Text>
+      ) : null}
 
       <View style={styles.hero}>
         <View style={styles.categoryBadge}>
@@ -326,6 +408,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
+  },
+  statusCard: {
+    minHeight: 58,
+    marginBottom: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#AAB8C8',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+  },
+  statusText: {
+    flex: 1,
+    color: '#35465B',
+    fontWeight: '600',
+  },
+  offlineWarning: {
+    marginBottom: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFF0D5',
+    color: '#6E4014',
+    padding: 14,
+    fontWeight: '700',
   },
   missingTitle: {
     color: '#17324D',

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,9 +17,11 @@ import {
   type EligibilityReason,
   type EligibilityResponses,
 } from '../../src/domain/eligibility';
+import { fetchEligibilityResults } from '../../src/data/apiClient';
 import { useAccessibility } from '../../src/i18n/AccessibilityContext';
+import { useAuth } from '../../src/i18n/AuthContext';
 import { useLanguage } from '../../src/i18n/LanguageContext';
-import { schemeTranslations } from '../../src/i18n/schemeTranslations';
+import { useSchemeCatalog } from '../../src/i18n/SchemeCatalogContext';
 import { EligibilityAnswerQuestion } from '../../src/ui/EligibilityAnswerQuestion';
 
 type DraftAnswers = Omit<EligibilityResponses, 'age'> & { age: string };
@@ -51,7 +54,9 @@ function getReasonText(reason: EligibilityReason, t: ReturnType<typeof useLangua
 function EligibilityResultCard({ match }: { match: EligibilityMatch }) {
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
-  const scheme = schemeTranslations[match.scheme.id][language];
+  const { translations } = useSchemeCatalog();
+  const scheme = translations[match.scheme.id]?.[language];
+  const schemeName = scheme?.name ?? match.scheme.name;
 
   return (
     <View style={styles.resultCard}>
@@ -66,14 +71,14 @@ function EligibilityResultCard({ match }: { match: EligibilityMatch }) {
         </Text>
       </View>
       <Text style={[styles.resultTitle, { fontSize: 21 * fontScale, lineHeight: 29 * fontScale }]}>
-        {scheme.name}
+        {schemeName}
       </Text>
       <Text style={[styles.resultReason, { fontSize: 16 * fontScale, lineHeight: 24 * fontScale }]}>
         {getReasonText(match.reason, t)}
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${t.viewDetails}: ${scheme.name}`}
+        accessibilityLabel={`${t.viewDetails}: ${schemeName}`}
         onPress={() => router.push({
           pathname: '/scheme/[schemeId]',
           params: { schemeId: match.scheme.id },
@@ -95,9 +100,13 @@ export default function EligibilityScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
   const { fontScale } = useAccessibility();
+  const { session } = useAuth();
+  const { schemes } = useSchemeCatalog();
   const [answers, setAnswers] = useState<DraftAnswers>(INITIAL_ANSWERS);
   const [ageError, setAgeError] = useState(false);
   const [matches, setMatches] = useState<EligibilityMatch[] | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [apiFallback, setApiFallback] = useState(false);
 
   const answerOptions: Array<{ value: EligibilityAnswer; label: string }> = [
     { value: 'yes', label: t.answerYes },
@@ -110,25 +119,48 @@ export default function EligibilityScreen() {
     setMatches(null);
   };
 
-  const checkEligibility = () => {
+  const checkEligibility = async () => {
     const age = Number(answers.age);
     if (!answers.age.trim() || !Number.isInteger(age) || age < 1 || age > 120) {
       setAgeError(true);
       setMatches(null);
+      setApiFallback(false);
       return;
     }
 
     setAgeError(false);
-    setMatches(findPotentiallySuitableSchemes({
+    setMatches(null);
+    setApiFallback(false);
+    setIsChecking(true);
+    const responses: EligibilityResponses = {
       ...answers,
       age,
-    }));
+    };
+    try {
+      const apiMatches = await fetchEligibilityResults(responses, session?.access_token ?? null);
+      const schemesById = new Map(schemes.map((scheme) => [scheme.id, scheme]));
+      setMatches(apiMatches.map((match) => {
+        const scheme = schemesById.get(match.schemeId);
+        if (!scheme) throw new Error('Eligibility API returned an unknown scheme.');
+        return {
+          scheme,
+          reason: match.reason,
+          needsVerification: match.needsVerification,
+        };
+      }));
+    } catch {
+      setApiFallback(true);
+      setMatches(findPotentiallySuitableSchemes(responses, schemes));
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   const resetChecker = () => {
     setAnswers(INITIAL_ANSWERS);
     setAgeError(false);
     setMatches(null);
+    setApiFallback(false);
   };
 
   return (
@@ -161,6 +193,7 @@ export default function EligibilityScreen() {
             setAgeError(false);
             setMatches(null);
           }}
+          editable={!isChecking}
           placeholder={t.eligibilityAgePlaceholder}
           placeholderTextColor="#4B596B"
           keyboardType="number-pad"
@@ -189,48 +222,62 @@ export default function EligibilityScreen() {
         label={t.eligibilityHouseholdQuestion}
         value={answers.householdMeetsIncomeCriteria}
         options={answerOptions}
+        disabled={isChecking}
         onChange={(value) => updateAnswer('householdMeetsIncomeCriteria', value)}
       />
       <EligibilityAnswerQuestion
         label={t.eligibilityPmjayQuestion}
         value={answers.familyListedForPmjay}
         options={answerOptions}
+        disabled={isChecking}
         onChange={(value) => updateAnswer('familyListedForPmjay', value)}
       />
       <EligibilityAnswerQuestion
         label={t.eligibilitySavingsQuestion}
         value={answers.interestedInSavingsScheme}
         options={answerOptions}
+        disabled={isChecking}
         onChange={(value) => updateAnswer('interestedInSavingsScheme', value)}
       />
       <EligibilityAnswerQuestion
         label={t.eligibilityTravelQuestion}
         value={answers.interestedInRailBenefits}
         options={answerOptions}
+        disabled={isChecking}
         onChange={(value) => updateAnswer('interestedInRailBenefits', value)}
       />
       <EligibilityAnswerQuestion
         label={t.eligibilityTaxQuestion}
         value={answers.interestedInTaxBenefits}
         options={answerOptions}
+        disabled={isChecking}
         onChange={(value) => updateAnswer('interestedInTaxBenefits', value)}
       />
 
       <Pressable
         accessibilityRole="button"
-        onPress={checkEligibility}
+        accessibilityState={{ disabled: isChecking }}
+        disabled={isChecking}
+        onPress={() => void checkEligibility()}
         style={({ pressed }) => [
           styles.primaryButton,
           pressed && styles.buttonPressed,
+          isChecking && styles.disabledButton,
         ]}
       >
+        {isChecking ? <ActivityIndicator color="#FFFFFF" size="small" /> : null}
         <Text style={[styles.primaryButtonText, { fontSize: 18 * fontScale, lineHeight: 26 * fontScale }]}>
-          {t.checkEligibilityAction}
+          {isChecking ? t.eligibilityChecking : t.checkEligibilityAction}
         </Text>
       </Pressable>
 
       {matches !== null ? (
         <View style={styles.results}>
+          {apiFallback ? (
+            <Text accessibilityRole="alert" style={[styles.fallbackWarning, { fontSize: 15 * fontScale, lineHeight: 22 * fontScale }]}>
+              {t.eligibilityApiFallback}
+            </Text>
+          ) : null}
           <Text style={[styles.resultsTitle, { fontSize: 24 * fontScale, lineHeight: 32 * fontScale }]}>
             {matches.length > 0 ? t.eligibilityResultTitle : t.eligibilityNoMatches}
           </Text>
@@ -248,6 +295,7 @@ export default function EligibilityScreen() {
 
           <Pressable
             accessibilityRole="button"
+            disabled={isChecking}
             onPress={resetChecker}
             style={({ pressed }) => [
               styles.resetButton,
@@ -336,6 +384,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#174478',
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 10,
     paddingHorizontal: 18,
   },
   primaryButtonText: {
@@ -348,8 +398,19 @@ const styles = StyleSheet.create({
   buttonPressed: {
     opacity: 0.82,
   },
+  disabledButton: {
+    opacity: 0.65,
+  },
   results: {
     marginTop: 26,
+  },
+  fallbackWarning: {
+    marginBottom: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFF0D5',
+    color: '#6E4014',
+    padding: 14,
+    fontWeight: '700',
   },
   resultsTitle: {
     color: '#17324D',

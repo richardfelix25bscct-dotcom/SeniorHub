@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -27,7 +28,14 @@ export default function SchemesScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
   const { fontScale } = useAccessibility();
-  const { schemes, translations, loadError } = useSchemeCatalog();
+  const {
+    schemes,
+    translations,
+    isLoading,
+    apiError,
+    cacheError,
+    retryLoad,
+  } = useSchemeCatalog();
   const [activeCategory, setActiveCategory] = useState<SchemeFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -94,9 +102,34 @@ export default function SchemesScreen() {
         value={searchQuery}
         onChangeText={setSearchQuery}
       />
-      {loadError ? (
+      {isLoading ? (
+        <View style={styles.statusCard}>
+          <ActivityIndicator size="small" color="#174478" />
+          <Text style={[styles.statusText, { fontSize: 16 * fontScale, lineHeight: 24 * fontScale }]}>
+            {t.schemeApiLoading}
+          </Text>
+        </View>
+      ) : null}
+      {apiError ? (
+        <View style={styles.errorCard}>
+          <Text accessibilityRole="alert" style={[styles.cacheWarning, { fontSize: 15 * fontScale, lineHeight: 22 * fontScale }]}>
+            {t.schemeApiOffline}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={isLoading}
+            onPress={() => void retryLoad()}
+            style={styles.retryButton}
+          >
+            <Text style={[styles.retryButtonText, { fontSize: 16 * fontScale }]}>
+              {t.schemeApiRetry}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {cacheError && !apiError ? (
         <Text accessibilityRole="alert" style={[styles.cacheWarning, { fontSize: 15 * fontScale, lineHeight: 22 * fontScale }]}>
-          {t.schemeCacheLoadWarning}
+          {t.schemeCacheUnavailable}
         </Text>
       ) : null}
 
@@ -240,6 +273,45 @@ const styles = StyleSheet.create({
   cacheWarning: {
     marginTop: 12,
     color: '#8B1E16',
+    fontWeight: '700',
+  },
+  statusCard: {
+    minHeight: 58,
+    marginTop: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#AAB8C8',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+  },
+  statusText: {
+    flex: 1,
+    color: '#35465B',
+    fontWeight: '600',
+  },
+  errorCard: {
+    marginTop: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#D5A49F',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  retryButton: {
+    minHeight: 52,
+    marginTop: 10,
+    borderRadius: 12,
+    backgroundColor: '#174478',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   emptyState: {

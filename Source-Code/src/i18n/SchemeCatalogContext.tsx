@@ -1,20 +1,30 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { GOVERNMENT_SCHEMES, type GovernmentScheme } from '../domain/schemes';
-import { loadCachedSchemeCatalog, type SchemeCatalogEntry } from '../data/schemeCache';
+import {
+  loadCachedSchemeCatalog,
+  saveCachedSchemeCatalog,
+  type SchemeCatalogEntry,
+} from '../data/schemeCache';
+import { fetchSchemes } from '../data/apiClient';
 import { schemeTranslations, type SchemeTranslation } from './schemeTranslations';
 import type { AppLanguage } from './translations';
 
 type SchemeCatalogContextValue = {
   schemes: GovernmentScheme[];
   translations: Record<string, Record<AppLanguage, SchemeTranslation>>;
-  loadError: boolean;
+  isLoading: boolean;
+  apiError: boolean;
+  cacheError: boolean;
+  retryLoad: () => Promise<void>;
 };
 
 const SchemeCatalogContext = createContext<SchemeCatalogContextValue | null>(null);
@@ -26,31 +36,82 @@ function bundleCatalog(): SchemeCatalogEntry[] {
   }));
 }
 
+function catalogEntryFromApi(scheme: GovernmentScheme): SchemeCatalogEntry {
+  const bundled = schemeTranslations[scheme.id];
+  if (!bundled) {
+    throw new Error(`Missing Tamil scheme translation for ${scheme.id}.`);
+  }
+  const english: SchemeTranslation = {
+    name: scheme.name,
+    department: scheme.department,
+    description: scheme.description,
+    benefit: scheme.benefit,
+    benefits: scheme.benefits,
+    eligibility: scheme.eligibility,
+    eligibilityConditions: scheme.eligibilityConditions,
+    requiredDocuments: scheme.requiredDocuments,
+    applicationLabel: scheme.applicationLabel,
+  };
+  return {
+    scheme,
+    translations: { en: english, ta: bundled.ta },
+  };
+}
+
 export function SchemeCatalogProvider({ children }: { children: ReactNode }) {
   const [catalog, setCatalog] = useState(bundleCatalog);
-  const [loadError, setLoadError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [apiError, setApiError] = useState(false);
+  const [cacheError, setCacheError] = useState(false);
+  const loadGeneration = useRef(0);
+
+  const retryLoad = useCallback(async () => {
+    const generation = ++loadGeneration.current;
+    setIsLoading(true);
+    setApiError(false);
+    setCacheError(false);
+
+    try {
+      const savedCatalog = await loadCachedSchemeCatalog();
+      if (loadGeneration.current === generation) setCatalog(savedCatalog);
+    } catch {
+      if (loadGeneration.current === generation) setCacheError(true);
+    }
+
+    try {
+      const remoteCatalog = (await fetchSchemes()).map(catalogEntryFromApi);
+      if (loadGeneration.current !== generation) return;
+      setCatalog(remoteCatalog);
+      try {
+        await saveCachedSchemeCatalog(remoteCatalog);
+        if (loadGeneration.current === generation) setCacheError(false);
+      } catch {
+        if (loadGeneration.current === generation) setCacheError(true);
+      }
+    } catch {
+      if (loadGeneration.current === generation) setApiError(true);
+    } finally {
+      if (loadGeneration.current === generation) setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    loadCachedSchemeCatalog()
-      .then((savedCatalog) => {
-        if (active) setCatalog(savedCatalog);
-      })
-      .catch(() => {
-        if (active) setLoadError(true);
-      });
+    void retryLoad();
     return () => {
-      active = false;
+      loadGeneration.current += 1;
     };
-  }, []);
+  }, [retryLoad]);
 
   const value = useMemo<SchemeCatalogContextValue>(() => ({
     schemes: catalog.map(({ scheme }) => scheme),
     translations: Object.fromEntries(
       catalog.map(({ scheme, translations }) => [scheme.id, translations]),
     ),
-    loadError,
-  }), [catalog, loadError]);
+    isLoading,
+    apiError,
+    cacheError,
+    retryLoad,
+  }), [catalog, isLoading, apiError, cacheError, retryLoad]);
 
   return (
     <SchemeCatalogContext.Provider value={value}>

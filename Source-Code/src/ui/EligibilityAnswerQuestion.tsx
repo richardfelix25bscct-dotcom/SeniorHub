@@ -7,6 +7,7 @@ type EligibilityAnswerQuestionProps = {
   value: EligibilityAnswer;
   options: Array<{ value: EligibilityAnswer; label: string }>;
   onChange: (value: EligibilityAnswer) => void;
+  disabled?: boolean;
 };
 
 export function EligibilityAnswerQuestion({
@@ -14,6 +15,7 @@ export function EligibilityAnswerQuestion({
   value,
   options,
   onChange,
+  disabled = false,
 }: EligibilityAnswerQuestionProps) {
   const { fontScale } = useAccessibility();
 
@@ -29,13 +31,15 @@ export function EligibilityAnswerQuestion({
             <Pressable
               key={option.value}
               accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled }}
               accessibilityLabel={option.label}
+              disabled={disabled}
               onPress={() => onChange(option.value)}
               style={({ pressed }) => [
                 styles.option,
                 selected && styles.optionSelected,
                 pressed && styles.optionPressed,
+                disabled && styles.optionDisabled,
               ]}
             >
               <Text
@@ -95,6 +99,9 @@ const styles = StyleSheet.create({
   },
   optionPressed: {
     opacity: 0.82,
+  },
+  optionDisabled: {
+    opacity: 0.65,
   },
   optionText: {
     color: '#17324D',

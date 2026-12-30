@@ -6,7 +6,7 @@ import {
 } from '../i18n/schemeTranslations';
 import type { AppLanguage } from '../i18n/translations';
 
-const SCHEME_CATALOG_VERSION = '1';
+const SCHEME_CATALOG_VERSION = '2';
 
 export type SchemeCatalogEntry = {
   scheme: GovernmentScheme;
@@ -21,7 +21,7 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
-function isGovernmentScheme(value: unknown): value is GovernmentScheme {
+export function isGovernmentScheme(value: unknown): value is GovernmentScheme {
   if (!isRecord(value)) return false;
   return typeof value.id === 'string'
     && typeof value.name === 'string'
@@ -105,4 +105,32 @@ export async function loadCachedSchemeCatalog(): Promise<SchemeCatalogEntry[]> {
   }
 
   return rows.map(({ scheme_id, payload_json }) => parseCatalogEntry(payload_json, scheme_id));
+}
+
+export async function saveCachedSchemeCatalog(catalog: SchemeCatalogEntry[]): Promise<void> {
+  if (catalog.some(({ scheme, translations }) => (
+    !isGovernmentScheme(scheme)
+    || !isRecord(translations)
+    || !isSchemeTranslation(translations.en)
+    || !isSchemeTranslation(translations.ta)
+  ))) {
+    throw new Error('The scheme catalog has an invalid format.');
+  }
+
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM cached_schemes');
+    for (const entry of catalog) {
+      await db.runAsync(
+        'INSERT INTO cached_schemes (scheme_id, payload_json) VALUES (?, ?)',
+        entry.scheme.id,
+        JSON.stringify(entry),
+      );
+    }
+    await db.runAsync(
+      'INSERT OR REPLACE INTO storage_metadata (key, value) VALUES (?, ?)',
+      'scheme_catalog_version',
+      SCHEME_CATALOG_VERSION,
+    );
+  });
 }

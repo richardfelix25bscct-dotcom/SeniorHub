@@ -27,6 +27,7 @@ export type EligibilityMatch = {
 
 export function findPotentiallySuitableSchemes(
   responses: EligibilityResponses,
+  schemes: GovernmentScheme[] = GOVERNMENT_SCHEMES,
 ): EligibilityMatch[] {
   const matches: EligibilityMatch[] = [];
   const isSenior = responses.age >= 60;
@@ -36,7 +37,7 @@ export function findPotentiallySuitableSchemes(
     && responses.householdMeetsIncomeCriteria !== 'no'
   ) {
     matches.push({
-      scheme: getScheme('ignaps'),
+      scheme: getScheme('ignaps', schemes),
       reason: 'pension',
       needsVerification: responses.householdMeetsIncomeCriteria === 'not_sure',
     });
@@ -44,7 +45,7 @@ export function findPotentiallySuitableSchemes(
 
   if (responses.familyListedForPmjay !== 'no') {
     matches.push({
-      scheme: getScheme('pmjay'),
+      scheme: getScheme('pmjay', schemes),
       reason: 'healthcare',
       needsVerification: responses.familyListedForPmjay === 'not_sure',
     });
@@ -52,7 +53,7 @@ export function findPotentiallySuitableSchemes(
 
   if (isSenior && responses.interestedInSavingsScheme === 'yes') {
     matches.push({
-      scheme: getScheme('shg'),
+      scheme: getScheme('shg', schemes),
       reason: 'savings',
       needsVerification: true,
     });
@@ -60,7 +61,7 @@ export function findPotentiallySuitableSchemes(
 
   if (isSenior && responses.interestedInRailBenefits === 'yes') {
     matches.push({
-      scheme: getScheme('concession'),
+      scheme: getScheme('concession', schemes),
       reason: 'travel',
       needsVerification: true,
     });
@@ -68,7 +69,7 @@ export function findPotentiallySuitableSchemes(
 
   if (isSenior && responses.interestedInTaxBenefits === 'yes') {
     matches.push({
-      scheme: getScheme('tax'),
+      scheme: getScheme('tax', schemes),
       reason: 'tax',
       needsVerification: true,
     });
@@ -77,8 +78,9 @@ export function findPotentiallySuitableSchemes(
   return matches;
 }
 
-function getScheme(id: string): GovernmentScheme {
-  const scheme = GOVERNMENT_SCHEMES.find((item) => item.id === id);
+function getScheme(id: string, schemes: GovernmentScheme[]): GovernmentScheme {
+  const scheme = schemes.find((item) => item.id === id)
+    ?? GOVERNMENT_SCHEMES.find((item) => item.id === id);
   if (!scheme) {
     throw new Error(`Eligibility rule references unknown scheme: ${id}`);
   }

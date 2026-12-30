@@ -22,7 +22,7 @@ services, community support, and family/caregiver access.
 ```powershell
 cd Source-Code
 Copy-Item .env.example .env
-# Set the public Supabase URL and publishable key in .env.
+# Set the public Supabase values and FastAPI base URL in .env.
 npm install
 npm run start
 npm run android
@@ -69,3 +69,12 @@ signing secrets in Expo variables or the mobile bundle. Native sessions are stor
 Expo Secure Store; web sessions use browser local storage. Configure the matching
 Supabase project and FastAPI backend using
 the instructions in `../backend/README.md`.
+
+Set `EXPO_PUBLIC_API_BASE_URL` to the FastAPI origin without `/api/v1` (for example,
+`http://10.0.2.2:8000` for an Android emulator or `http://localhost:8000` for a web
+browser/iOS simulator). A physical device needs the computer's reachable LAN address.
+Add the API host used by the app to the backend's `TRUSTED_HOSTS` setting.
+The app refreshes the scheme catalog and scheme details from FastAPI, caches the latest
+catalog in SQLite, and falls back to cached/bundled information if the API is
+unavailable. Eligibility is checked by the authenticated API; if it is unreachable,
+the app calculates potential matches locally and labels them as offline results.
