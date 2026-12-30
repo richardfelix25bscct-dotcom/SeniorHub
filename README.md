@@ -7,6 +7,8 @@ This repository is configured as an Expo/React Native/TypeScript application.
 - Development guide: `Source-Code/Readme.md`
 - Backend setup: `backend/README.md`
 - Screenshots: `assets/`
+- Android EAS build and installation guide: `apk/README.md`
+- Android release verification: `RELEASE_READINESS.md`
 - Generated release artifacts: `apk/`
 - Repository setup and commit tooling: `setup/`
 

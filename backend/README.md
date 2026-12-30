@@ -99,11 +99,16 @@ connection string; it does not need a service-role key.
 ## Deployment
 
 - Use HTTPS and a managed secret store for the database connection.
-- Set exact `TRUSTED_HOSTS` and browser `CORS_ORIGINS`; do not use wildcard origins.
+- Set `ENVIRONMENT=production`, the production Supabase URL, and the private
+  production `DATABASE_URL`. Set exact `TRUSTED_HOSTS` values (hostnames only) and,
+  when serving browser clients, exact HTTPS `CORS_ORIGINS`; wildcards are rejected
+  in production.
 - Keep IP-based API rate limits at the trusted gateway. Supabase Auth owns password
   and signup rate limits.
 - Do not log request or response bodies; they contain profile data or bearer tokens.
 - Run Alembic migrations as a deployment step; the API does not create schema on boot.
+- Verify the deployed service responds with `{"status":"ok"}` at `/healthz` over
+  HTTPS before configuring `EXPO_PUBLIC_API_BASE_URL` in the EAS environments.
 - Configure email confirmation, redirect URLs, password policy, backups, alerting, and
   production database TLS in the Supabase project.
 
