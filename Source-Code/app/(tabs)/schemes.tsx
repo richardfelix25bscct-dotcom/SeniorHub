@@ -20,12 +20,14 @@ import { SchemeCard } from '../../src/ui/SchemeCard';
 import { SchemeSearchBar } from '../../src/ui/SchemeSearchBar';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { schemeTranslations } from '../../src/i18n/schemeTranslations';
+import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 
 type SchemeFilter = 'All' | SchemeCategory;
 
 export default function SchemesScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
+  const { fontScale } = useAccessibility();
   const [activeCategory, setActiveCategory] = useState<SchemeFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -57,13 +59,13 @@ export default function SchemesScreen() {
     try {
       const canOpen = await Linking.canOpenURL(scheme.applicationUrl);
       if (!canOpen) {
-        Alert.alert('Unable to open link', 'Please check your internet connection and try again.');
+        Alert.alert(t.unableToOpenLink, t.linkConnectionError);
         return;
       }
 
       await Linking.openURL(scheme.applicationUrl);
     } catch {
-      Alert.alert('Unable to open link', 'The application website could not be opened.');
+      Alert.alert(t.unableToOpenLink, t.linkOpenError);
     }
   };
 
@@ -80,8 +82,8 @@ export default function SchemesScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>{t.governmentSchemes}</Text>
-        <Text style={styles.description}>
+        <Text style={[styles.title, { fontSize: 29 * fontScale, lineHeight: 38 * fontScale }]}>{t.governmentSchemes}</Text>
+        <Text style={[styles.description, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>
           {language === 'ta'
             ? 'முதியோருக்கான நன்மைகள் மற்றும் அதிகாரப்பூர்வ விண்ணப்ப தகவல்களைப் பாருங்கள்.'
             : 'Browse benefits and official application information for senior citizens.'}
@@ -108,12 +110,14 @@ export default function SchemesScreen() {
               accessibilityState={{ selected: isActive }}
               style={[
                 styles.categoryButton,
+                { minHeight: 52 },
                 isActive && styles.categoryButtonActive,
               ]}
             >
               <Text
                 style={[
                   styles.categoryButtonText,
+                  { fontSize: 16 * fontScale },
                   isActive && styles.categoryButtonTextActive,
                 ]}
               >
@@ -127,7 +131,7 @@ export default function SchemesScreen() {
         })}
       </ScrollView>
 
-      <Text style={styles.resultsText}>
+      <Text style={[styles.resultsText, { fontSize: 16 * fontScale, lineHeight: 23 * fontScale }]}>
         {filteredSchemes.length} {filteredSchemes.length === 1 ? t.schemeCountSingular : t.schemeCountPlural}
       </Text>
 
@@ -147,8 +151,8 @@ export default function SchemesScreen() {
         ))
       ) : (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>{t.noSchemes}</Text>
-          <Text style={styles.emptyText}>
+          <Text style={[styles.emptyTitle, { fontSize: 22 * fontScale, lineHeight: 30 * fontScale }]}>{t.noSchemes}</Text>
+          <Text style={[styles.emptyText, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>
             {t.noSchemesDescription}
           </Text>
           <Pressable
@@ -160,7 +164,7 @@ export default function SchemesScreen() {
             }}
             style={styles.resetButton}
           >
-            <Text style={styles.resetButtonText}>{t.resetFilters}</Text>
+            <Text style={[styles.resetButtonText, { fontSize: 17 * fontScale }]}>{t.resetFilters}</Text>
           </Pressable>
         </View>
       )}
@@ -190,7 +194,7 @@ const styles = StyleSheet.create({
   },
   description: {
     marginTop: 8,
-    color: '#EAF2FA',
+    color: '#FFFFFF',
     fontSize: 16,
     lineHeight: 23,
   },
@@ -203,7 +207,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#CBD7E5',
+    borderColor: '#8393A6',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -252,7 +256,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   resetButton: {
-    minHeight: 52,
+    minHeight: 60,
     marginTop: 18,
     borderRadius: 14,
     backgroundColor: '#1D4E89',

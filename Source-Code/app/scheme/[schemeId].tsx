@@ -14,28 +14,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GOVERNMENT_SCHEMES, type GovernmentScheme } from '../../src/domain/schemes';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { schemeTranslations } from '../../src/i18n/schemeTranslations';
+import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 
 type DetailSectionProps = {
   title: string;
   children: ReactNode;
+  fontScale: number;
 };
 
-function DetailSection({ title, children }: DetailSectionProps) {
+function DetailSection({ title, children, fontScale }: DetailSectionProps) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={[styles.sectionTitle, { fontSize: 21 * fontScale, lineHeight: 29 * fontScale }]}>{title}</Text>
       {children}
     </View>
   );
 }
 
-function BulletList({ items }: { items: string[] }) {
+function BulletList({ items, fontScale }: { items: string[]; fontScale: number }) {
   return (
     <View style={styles.bulletList}>
       {items.map((item) => (
         <View key={item} style={styles.bulletRow}>
           <View style={styles.bullet} />
-          <Text style={styles.bulletText}>{item}</Text>
+          <Text style={[styles.bulletText, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>{item}</Text>
         </View>
       ))}
     </View>
@@ -45,6 +47,7 @@ function BulletList({ items }: { items: string[] }) {
 export default function SchemeDetailsScreen() {
   const insets = useSafeAreaInsets();
   const { language, t } = useLanguage();
+  const { fontScale } = useAccessibility();
   const { schemeId } = useLocalSearchParams<{ schemeId?: string }>();
 
   const scheme = useMemo(
@@ -59,12 +62,12 @@ export default function SchemeDetailsScreen() {
     try {
       const canOpen = await Linking.canOpenURL(selectedScheme.applicationUrl);
       if (!canOpen) {
-        Alert.alert('Unable to open link', 'Please check your internet connection and try again.');
+        Alert.alert(t.unableToOpenLink, t.linkConnectionError);
         return;
       }
       await Linking.openURL(selectedScheme.applicationUrl);
     } catch {
-      Alert.alert('Unable to open link', 'The official application page could not be opened.');
+      Alert.alert(t.unableToOpenLink, t.linkOpenError);
     }
   };
 
@@ -76,17 +79,17 @@ export default function SchemeDetailsScreen() {
           { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
         ]}
       >
-        <Text style={styles.missingTitle}>{t.schemeNotFound}</Text>
-        <Text style={styles.missingText}>
+        <Text style={[styles.missingTitle, { fontSize: 26 * fontScale, lineHeight: 34 * fontScale }]}>{t.schemeNotFound}</Text>
+        <Text style={[styles.missingText, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>
           {t.schemeNotFoundDescription}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back to government schemes"
+          accessibilityLabel={t.backAccessibility}
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Text style={styles.backButtonText}>{t.backToSchemes}</Text>
+          <Text style={[styles.backButtonText, { fontSize: 17 * fontScale }]}>{t.backToSchemes}</Text>
         </Pressable>
       </View>
     );
@@ -103,43 +106,43 @@ export default function SchemeDetailsScreen() {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Go back"
+        accessibilityLabel={t.backToPreviousScreen}
         onPress={() => router.back()}
         style={styles.backLink}
       >
-        <Text style={styles.backLinkText}>← {t.back}</Text>
+        <Text style={[styles.backLinkText, { fontSize: 17 * fontScale }]}>← {t.back}</Text>
       </Pressable>
 
       <View style={styles.hero}>
         <View style={styles.categoryBadge}>
-          <Text style={styles.categoryText}>
+          <Text style={[styles.categoryText, { fontSize: 14 * fontScale }]}>
             {scheme.category === 'Pension' ? t.pension :
               scheme.category === 'Healthcare' ? t.healthcare :
               scheme.category === 'Travel' ? t.travel : t.other}
           </Text>
         </View>
-        <Text style={styles.title}>{local?.name}</Text>
-        <Text style={styles.department}>{local?.department}</Text>
+        <Text style={[styles.title, { fontSize: 29 * fontScale, lineHeight: 38 * fontScale }]}>{local?.name}</Text>
+        <Text style={[styles.department, { fontSize: 17 * fontScale, lineHeight: 25 * fontScale }]}>{local?.department}</Text>
       </View>
 
-      <DetailSection title={t.description}>
-        <Text style={styles.bodyText}>{local?.description}</Text>
+      <DetailSection title={t.description} fontScale={fontScale}>
+        <Text style={[styles.bodyText, { fontSize: 17 * fontScale, lineHeight: 26 * fontScale }]}>{local?.description}</Text>
       </DetailSection>
 
-      <DetailSection title={t.benefits}>
-        <BulletList items={local?.benefits ?? []} />
+      <DetailSection title={t.benefits} fontScale={fontScale}>
+        <BulletList items={local?.benefits ?? []} fontScale={fontScale} />
       </DetailSection>
 
-      <DetailSection title={t.eligibilityConditions}>
-        <BulletList items={local?.eligibilityConditions ?? []} />
+      <DetailSection title={t.eligibilityConditions} fontScale={fontScale}>
+        <BulletList items={local?.eligibilityConditions ?? []} fontScale={fontScale} />
       </DetailSection>
 
-      <DetailSection title={t.requiredDocuments}>
-        <BulletList items={local?.requiredDocuments ?? []} />
+      <DetailSection title={t.requiredDocuments} fontScale={fontScale}>
+        <BulletList items={local?.requiredDocuments ?? []} fontScale={fontScale} />
       </DetailSection>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t.officialApplicationLink}</Text>
+        <Text style={[styles.sectionTitle, { fontSize: 21 * fontScale, lineHeight: 29 * fontScale }]}>{t.officialApplicationLink}</Text>
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={local?.applicationLabel}
@@ -149,9 +152,9 @@ export default function SchemeDetailsScreen() {
             pressed && styles.applicationButtonPressed,
           ]}
         >
-          <Text style={styles.applicationButtonText}>{local?.applicationLabel}</Text>
+          <Text style={[styles.applicationButtonText, { fontSize: 17 * fontScale, lineHeight: 25 * fontScale }]}>{local?.applicationLabel}</Text>
         </Pressable>
-        <Text style={styles.linkHint}>
+        <Text style={[styles.linkHint, { fontSize: 15 * fontScale, lineHeight: 22 * fontScale }]}>
           {t.officialLinkHint}
         </Text>
       </View>
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
   },
   backLink: {
     alignSelf: 'flex-start',
-    minHeight: 44,
+    minHeight: 52,
     justifyContent: 'center',
     marginBottom: 8,
   },
@@ -212,7 +215,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#DDE6F2',
+    borderColor: '#AAB8C8',
     backgroundColor: '#FFFFFF',
     padding: 20,
   },
@@ -224,7 +227,7 @@ const styles = StyleSheet.create({
   },
   bodyText: {
     marginTop: 10,
-    color: '#4F6072',
+    color: '#3F4E62',
     fontSize: 16,
     lineHeight: 24,
   },
@@ -251,7 +254,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   applicationButton: {
-    minHeight: 54,
+    minHeight: 60,
     marginTop: 12,
     borderRadius: 14,
     backgroundColor: '#1D4E89',
@@ -270,7 +273,7 @@ const styles = StyleSheet.create({
   },
   linkHint: {
     marginTop: 10,
-    color: '#68758A',
+    color: '#4B596B',
     fontSize: 13,
     lineHeight: 19,
   },
@@ -294,7 +297,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   backButton: {
-    minHeight: 52,
+    minHeight: 60,
     marginTop: 18,
     borderRadius: 14,
     backgroundColor: '#1D4E89',

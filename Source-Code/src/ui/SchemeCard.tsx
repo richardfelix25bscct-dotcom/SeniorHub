@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GovernmentScheme } from '../domain/schemes';
 import { useLanguage } from '../i18n/LanguageContext';
 import { schemeTranslations } from '../i18n/schemeTranslations';
+import { useAccessibility } from '../i18n/AccessibilityContext';
 
 type SchemeCardProps = {
   scheme: GovernmentScheme;
@@ -11,53 +12,54 @@ type SchemeCardProps = {
 
 export function SchemeCard({ scheme, onApply, onOpenDetails }: SchemeCardProps) {
   const { language, t } = useLanguage();
+  const { fontScale } = useAccessibility();
   const local = schemeTranslations[scheme.id][language];
   return (
     <View style={styles.card}>
       <View style={styles.categoryBadge}>
-        <Text style={styles.categoryText}>
+        <Text style={[styles.categoryText, { fontSize: 14 * fontScale }]}>
           {scheme.category === 'Pension' ? t.pension :
             scheme.category === 'Healthcare' ? t.healthcare :
             scheme.category === 'Travel' ? t.travel : t.other}
         </Text>
       </View>
 
-      <Text style={styles.title}>{local.name}</Text>
-      <Text style={styles.description}>{local.description}</Text>
+      <Text style={[styles.title, { fontSize: 22 * fontScale, lineHeight: 30 * fontScale }]}>{local.name}</Text>
+      <Text style={[styles.description, { fontSize: 17 * fontScale, lineHeight: 25 * fontScale }]}>{local.description}</Text>
 
       <View style={styles.detailRow}>
-        <Text style={styles.detailLabel}>{t.benefit}</Text>
-        <Text style={styles.detailText}>{local.benefit}</Text>
+        <Text style={[styles.detailLabel, { fontSize: 16 * fontScale }]}>{t.benefit}</Text>
+        <Text style={[styles.detailText, { fontSize: 16 * fontScale, lineHeight: 24 * fontScale }]}>{local.benefit}</Text>
       </View>
 
       <View style={styles.detailRow}>
-        <Text style={styles.detailLabel}>{t.eligibility}</Text>
-        <Text style={styles.detailText}>{local.eligibility}</Text>
+        <Text style={[styles.detailLabel, { fontSize: 16 * fontScale }]}>{t.eligibility}</Text>
+        <Text style={[styles.detailText, { fontSize: 16 * fontScale, lineHeight: 24 * fontScale }]}>{local.eligibility}</Text>
       </View>
 
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View details for ${scheme.name}`}
+          accessibilityLabel={`${t.viewDetails}: ${local.name}`}
           onPress={() => onOpenDetails(scheme)}
           style={({ pressed }) => [
             styles.detailsButton,
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.detailsText}>{t.viewDetails}</Text>
+          <Text style={[styles.detailsText, { fontSize: 16 * fontScale }]}>{t.viewDetails}</Text>
         </Pressable>
 
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={`Open application website for ${scheme.name}`}
+          accessibilityLabel={`${t.officialLink}: ${local.name}`}
           onPress={() => onApply(scheme)}
           style={({ pressed }) => [
             styles.applyButton,
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.applyText}>{t.officialLink}</Text>
+          <Text style={[styles.applyText, { fontSize: 16 * fontScale }]}>{t.officialLink}</Text>
         </Pressable>
       </View>
     </View>
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#DDE6F2',
+    borderColor: '#AAB8C8',
     backgroundColor: '#FFFFFF',
     padding: 20,
   },
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
   },
   detailsButton: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 60,
     marginTop: 18,
     borderRadius: 14,
     borderWidth: 1,
@@ -129,7 +131,7 @@ const styles = StyleSheet.create({
   },
   applyButton: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 60,
     marginTop: 18,
     borderRadius: 14,
     backgroundColor: '#1D4E89',

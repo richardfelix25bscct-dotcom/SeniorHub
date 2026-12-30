@@ -25,6 +25,7 @@ export const english = {
 
   searchPlaceholder: 'Search scheme name or keyword',
   searchAccessibility: 'Search government schemes',
+  searchHint: 'Search by scheme name or keyword',
   clearSearch: 'Clear',
   all: 'All',
   pension: 'Pension',
@@ -53,6 +54,8 @@ export const english = {
   unableToOpenLink: 'Unable to open link',
   linkConnectionError: 'Please check your internet connection and try again.',
   linkOpenError: 'The application website could not be opened.',
+  backAccessibility: 'Go back to government schemes',
+  backToPreviousScreen: 'Go back',
 
   settingsTitle: 'Settings',
   settingsDescription: 'Manage language, accessibility, notifications, privacy, and account preferences.',
@@ -61,6 +64,13 @@ export const english = {
   english: 'English',
   tamil: 'Tamil',
   languageSaved: 'Language preference saved',
+  textSize: 'Text size',
+  textSizeDescription: 'Choose a text size that is comfortable to read.',
+  textSizeStandard: 'Standard',
+  textSizeLarge: 'Large',
+  textSizeExtraLarge: 'Extra large',
+  unableToSaveSetting: 'Unable to save this setting. Please try again.',
+  settingLoadError: 'Your saved text-size setting could not be loaded. The standard size is being used.',
 
   eligibilityTitle: 'Eligibility',
   eligibilityDescription: 'Check whether you meet the requirements for a scheme or benefit.',
@@ -93,6 +103,7 @@ export const tamil: TranslationMap = {
 
   searchPlaceholder: 'திட்டத்தின் பெயர் அல்லது முக்கிய சொல்லைத் தேடுங்கள்',
   searchAccessibility: 'அரசுத் திட்டங்களைத் தேடுங்கள்',
+  searchHint: 'திட்டத்தின் பெயர் அல்லது முக்கிய சொல்லால் தேடுங்கள்',
   clearSearch: 'அழி',
   all: 'அனைத்தும்',
   pension: 'ஓய்வூதியம்',
@@ -121,6 +132,8 @@ export const tamil: TranslationMap = {
   unableToOpenLink: 'இணைப்பைத் திறக்க முடியவில்லை',
   linkConnectionError: 'இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
   linkOpenError: 'விண்ணப்ப இணையதளத்தைத் திறக்க முடியவில்லை.',
+  backAccessibility: 'அரசுத் திட்டங்களுக்குத் திரும்பு',
+  backToPreviousScreen: 'முந்தைய திரைக்குத் திரும்பு',
 
   settingsTitle: 'அமைப்புகள்',
   settingsDescription: 'மொழி, அணுகல்தன்மை, அறிவிப்புகள், தனியுரிமை மற்றும் கணக்கு விருப்பங்களை நிர்வகிக்கவும்.',
@@ -129,6 +142,13 @@ export const tamil: TranslationMap = {
   english: 'ஆங்கிலம்',
   tamil: 'தமிழ்',
   languageSaved: 'மொழி விருப்பம் சேமிக்கப்பட்டது',
+  textSize: 'எழுத்து அளவு',
+  textSizeDescription: 'வசதியாகப் படிக்க ஏற்ற எழுத்து அளவைத் தேர்வு செய்யவும்.',
+  textSizeStandard: 'இயல்பானது',
+  textSizeLarge: 'பெரியது',
+  textSizeExtraLarge: 'மிகப் பெரியது',
+  unableToSaveSetting: 'இந்த அமைப்பைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+  settingLoadError: 'சேமித்த எழுத்து அளவை ஏற்ற முடியவில்லை. இயல்பான அளவு பயன்படுத்தப்படுகிறது.',
 
   eligibilityTitle: 'தகுதிச் சோதனை',
   eligibilityDescription: 'ஒரு திட்டம் அல்லது உதவிக்கான தேவைகளை நீங்கள் பூர்த்தி செய்கிறீர்களா என்பதைச் சரிபார்க்கவும்.',

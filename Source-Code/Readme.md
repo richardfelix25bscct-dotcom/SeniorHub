@@ -35,5 +35,12 @@ npm run typecheck
 - `src/ui/` - Shared components and screen-supporting UI
 - `src/navigation/` - Navigation helpers and route metadata
 
+## Accessibility
+
+The app supports Tamil and English and provides Standard, Large, and Extra large text
+options in Settings. Text preferences are stored locally. Screens use high-contrast
+colors, descriptive control labels, and enlarged touch targets; device-level font
+scaling remains enabled.
+
 Native credentials, API endpoints, notification credentials, and other secrets
 must be supplied through environment-specific configuration and never committed.

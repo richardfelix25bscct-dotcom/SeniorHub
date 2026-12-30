@@ -1,6 +1,7 @@
 import { Link, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAccessibility } from '../i18n/AccessibilityContext';
 
 type FeatureLink = {
   href: Href;
@@ -19,6 +20,7 @@ export function FeaturePlaceholder({
   links = [],
 }: FeaturePlaceholderProps) {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useAccessibility();
 
   return (
     <ScrollView
@@ -29,8 +31,8 @@ export function FeaturePlaceholder({
       style={styles.scrollView}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
+        <Text style={[styles.title, { fontSize: 30 * fontScale, lineHeight: 39 * fontScale }]}>{title}</Text>
+        <Text style={[styles.description, { fontSize: 18 * fontScale, lineHeight: 27 * fontScale }]}>{description}</Text>
       </View>
 
       {links.map((link) => (
@@ -43,7 +45,7 @@ export function FeaturePlaceholder({
             accessibilityRole="button"
             accessibilityLabel={link.label}
           >
-            <Text style={styles.linkText}>{link.label}</Text>
+            <Text style={[styles.linkText, { fontSize: 18 * fontScale, lineHeight: 26 * fontScale }]}>{link.label}</Text>
           </Pressable>
         </Link>
       ))}
@@ -64,7 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DDE6F2',
+    borderColor: '#AAB8C8',
     padding: 24,
   },
   title: {
@@ -74,13 +76,13 @@ const styles = StyleSheet.create({
   },
   description: {
     marginTop: 10,
-    color: '#4F6072',
+    color: '#3F4E62',
     fontSize: 17,
     lineHeight: 24,
   },
   linkButton: {
     marginTop: 12,
-    minHeight: 52,
+    minHeight: 60,
     borderRadius: 14,
     backgroundColor: '#1D4E89',
     alignItems: 'center',
@@ -92,7 +94,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
   },
 });

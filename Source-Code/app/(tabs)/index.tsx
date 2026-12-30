@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SENIORHUB_ROUTES } from '../../src/navigation/routes';
 import { useLanguage } from '../../src/i18n/LanguageContext';
+import { useAccessibility } from '../../src/i18n/AccessibilityContext';
 
 type NavigationCardProps = {
   href: Href;
@@ -10,6 +11,7 @@ type NavigationCardProps = {
   description: string;
   symbol: string;
   backgroundColor: string;
+  fontScale: number;
 };
 
 function NavigationCard({
@@ -18,6 +20,7 @@ function NavigationCard({
   description,
   symbol,
   backgroundColor,
+  fontScale,
 }: NavigationCardProps) {
   return (
     <Link href={href} asChild>
@@ -34,8 +37,8 @@ function NavigationCard({
             {symbol}
           </Text>
         </View>
-        <Text style={styles.cardTitle}>{title}</Text>
-        <Text style={styles.cardDescription}>{description}</Text>
+        <Text style={[styles.cardTitle, { fontSize: 19 * fontScale, lineHeight: 27 * fontScale }]}>{title}</Text>
+        <Text style={[styles.cardDescription, { fontSize: 16 * fontScale, lineHeight: 24 * fontScale }]}>{description}</Text>
       </Pressable>
     </Link>
   );
@@ -44,6 +47,7 @@ function NavigationCard({
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
+  const { fontScale } = useAccessibility();
 
   return (
     <ScrollView
@@ -58,14 +62,14 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.welcomeCard}>
-        <Text style={styles.eyebrow}>{t.welcomeEyebrow}</Text>
-        <Text style={styles.welcomeTitle}>{t.welcomeTitle}</Text>
-        <Text style={styles.welcomeDescription}>
+        <Text style={[styles.eyebrow, { fontSize: 17 * fontScale, lineHeight: 25 * fontScale }]}>{t.welcomeEyebrow}</Text>
+        <Text style={[styles.welcomeTitle, { fontSize: 30 * fontScale, lineHeight: 39 * fontScale }]}>{t.welcomeTitle}</Text>
+        <Text style={[styles.welcomeDescription, { fontSize: 18 * fontScale, lineHeight: 28 * fontScale }]}>
           {t.welcomeDescription}
         </Text>
       </View>
 
-      <Text style={styles.sectionTitle}>{t.homeSectionTitle}</Text>
+      <Text style={[styles.sectionTitle, { fontSize: 22 * fontScale, lineHeight: 30 * fontScale }]}>{t.homeSectionTitle}</Text>
 
       <View style={styles.cardGrid}>
         <NavigationCard
@@ -74,6 +78,7 @@ export default function HomeScreen() {
           description={t.governmentSchemesDescription}
           symbol="GS"
           backgroundColor="#DCEAFF"
+          fontScale={fontScale}
         />
         <NavigationCard
           href={SENIORHUB_ROUTES.eligibility}
@@ -81,6 +86,7 @@ export default function HomeScreen() {
           description={t.checkEligibilityDescription}
           symbol="CE"
           backgroundColor="#DFF3E7"
+          fontScale={fontScale}
         />
         <NavigationCard
           href={SENIORHUB_ROUTES.documents}
@@ -88,6 +94,7 @@ export default function HomeScreen() {
           description={t.myDocumentsDescription}
           symbol="MD"
           backgroundColor="#FFF0D5"
+          fontScale={fontScale}
         />
         <NavigationCard
           href={SENIORHUB_ROUTES.favourites}
@@ -95,6 +102,7 @@ export default function HomeScreen() {
           description={t.favouritesDescription}
           symbol="FV"
           backgroundColor="#F1E4FA"
+          fontScale={fontScale}
         />
       </View>
     </ScrollView>
@@ -148,12 +156,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   card: {
-    width: '48%',
-    minHeight: 190,
+    width: '100%',
+    minHeight: 150,
     marginBottom: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#DDE6F2',
+    borderColor: '#AAB8C8',
     backgroundColor: '#FFFFFF',
     padding: 18,
   },
